@@ -1,19 +1,154 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-16T10:20:00Z"},"title":"Website design concepts (prototype)","launch":{"view":"canvas"},"pages":[],
-"boards":{
-"Main.dc.html":{"x":0,"y":300,"w":1440,"h":1760,"title":"A · Field Notes (desktop)"},
-"FieldNotesMobile.dc.html":{"x":1520,"y":300,"w":390,"h":1760,"title":"A · Field Notes (phone)"},
-"Viewfinder.dc.html":{"x":0,"y":2480,"w":1440,"h":1520,"title":"B · Viewfinder (desktop)"},
-"ViewfinderMobile.dc.html":{"x":1520,"y":2480,"w":390,"h":1760,"title":"B · Viewfinder (phone)"},
-"Descent.dc.html":{"x":0,"y":4660,"w":1440,"h":1760,"title":"C · Descent (desktop)"},
-"DescentMobile.dc.html":{"x":1520,"y":4660,"w":390,"h":1760,"title":"C · Descent (phone)"}
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-16T10:20:00Z"
 },
-"order":["Main.dc.html","FieldNotesMobile.dc.html","Viewfinder.dc.html","ViewfinderMobile.dc.html","Descent.dc.html","DescentMobile.dc.html"],
-"notes":{
-"t1":{"x":0,"y":0,"text":"A · Field Notes: the site is a logbook","kind":"title1","maxW":1910},
-"t2":{"x":0,"y":2180,"text":"B · Viewfinder: the site is a contact sheet","kind":"title1","maxW":1910},
-"t3":{"x":0,"y":4360,"text":"C · Descent: scrolling is a dive","kind":"title1","maxW":1910},
-"s1":{"x":1990,"y":300,"w":340,"text":"Motion: headline lines rise out of masks on load; work rows reveal a thumbnail and slide their metadata on hover. Cheapest to build, clearest for hiring managers, strongest on SEO and a11y. Hobbies show up as log fields (pace, depth, rating).","fill":"orange"},
-"s2":{"x":1990,"y":2480,"w":340,"text":"Motion: focus pull on load (blur to sharp) while crop marks close in; projects are frames on a contact sheet, a grease-pencil circle marks the pick. Most visual, best fit for a photo-heavy Life page. Needs Ryan's real photos to land.","fill":"blue"},
-"s3":{"x":1990,"y":4660,"w":340,"text":"Motion: light caustics ripple at the surface; a depth gauge replaces the scrollbar and the colour darkens as you scroll. Most unique, but leans on one hobby. Phones drop the water layer and keep the gauge.","fill":"teal"}
+"title": "Website design concepts (prototype)",
+"launch": {
+"view": "canvas"
 },
-"designSystems":[]}
+"pages": [],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 300,
+"w": 1440,
+"h": 1760,
+"title": "A · Field Notes (desktop)"
+},
+"FieldNotesMobile.dc.html": {
+"x": 1520,
+"y": 300,
+"w": 390,
+"h": 1760,
+"title": "A · Field Notes (phone)"
+},
+"Viewfinder.dc.html": {
+"x": 0,
+"y": 2480,
+"w": 1440,
+"h": 1520,
+"title": "B · Viewfinder (desktop)"
+},
+"ViewfinderMobile.dc.html": {
+"x": 1520,
+"y": 2480,
+"w": 390,
+"h": 1760,
+"title": "B · Viewfinder (phone)"
+},
+"Descent.dc.html": {
+"x": 0,
+"y": 4660,
+"w": 1440,
+"h": 1760,
+"title": "C · Descent (desktop)"
+},
+"DescentMobile.dc.html": {
+"x": 1520,
+"y": 4660,
+"w": 390,
+"h": 1760,
+"title": "C · Descent (phone)"
+},
+"NotebookDesk.dc.html": {
+"x": 2440,
+"y": 300,
+"w": 1440,
+"h": 1760,
+"title": "A2 · Paper notebook (desktop)"
+},
+"NotebookPhone.dc.html": {
+"x": 3960,
+"y": 300,
+"w": 390,
+"h": 1760,
+"title": "A2 · Paper notebook (phone)"
+},
+"LogbookTabs.dc.html": {
+"x": 4430,
+"y": 300,
+"w": 1440,
+"h": 1760,
+"title": "A3 · Dark logbook with tabs (desktop)"
+}
+},
+"order": [
+"Main.dc.html",
+"FieldNotesMobile.dc.html",
+"Viewfinder.dc.html",
+"ViewfinderMobile.dc.html",
+"Descent.dc.html",
+"DescentMobile.dc.html",
+"NotebookDesk.dc.html",
+"NotebookPhone.dc.html",
+"LogbookTabs.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": 0,
+"text": "A · Field Notes: the site is a logbook",
+"kind": "title1",
+"maxW": 1910
+},
+"t2": {
+"x": 0,
+"y": 2180,
+"text": "B · Viewfinder: the site is a contact sheet",
+"kind": "title1",
+"maxW": 1910
+},
+"t3": {
+"x": 0,
+"y": 4360,
+"text": "C · Descent: scrolling is a dive",
+"kind": "title1",
+"maxW": 1910
+},
+"s1": {
+"x": 1990,
+"y": 300,
+"w": 340,
+"text": "Motion: headline lines rise out of masks on load; work rows reveal a thumbnail and slide their metadata on hover. Cheapest to build, clearest for hiring managers, strongest on SEO and a11y. Hobbies show up as log fields (pace, depth, rating).",
+"fill": "orange"
+},
+"s2": {
+"x": 1990,
+"y": 2480,
+"w": 340,
+"text": "Motion: focus pull on load (blur to sharp) while crop marks close in; projects are frames on a contact sheet, a grease-pencil circle marks the pick. Most visual, best fit for a photo-heavy Life page. Needs Ryan's real photos to land.",
+"fill": "blue"
+},
+"s3": {
+"x": 1990,
+"y": 4660,
+"w": 340,
+"text": "Motion: light caustics ripple at the surface; a depth gauge replaces the scrollbar and the colour darkens as you scroll. Most unique, but leans on one hobby. Phones drop the water layer and keep the gauge.",
+"fill": "teal"
+},
+"t4": {
+"x": 2440,
+"y": 0,
+"text": "A2 / A3 · Field Notes with physical notebook elements",
+"kind": "title1",
+"maxW": 3500
+},
+"s4": {
+"x": 2440,
+"y": 2120,
+"w": 420,
+"text": "A2 Paper notebook: the site is an open notebook on a desk. Dot-grid paper, a spread with a gutter shadow, elastic band, taped photo, rubber stamp, handwritten margin notes and a filled-in log form. Motion: headline rises, the margin note writes itself in, the stamp thumps down; sections turn like pages.",
+"fill": "orange"
+},
+"s5": {
+"x": 4430,
+"y": 2120,
+"w": 420,
+"text": "A3 Dark logbook: keeps A's dark, type-led look and adds physical touches only where they earn it: index-tab dividers as the main nav, page-edge stack, washi tape on screenshots, a stamp and handwritten margin notes per project. Lighter to build than A2.",
+"fill": "gray"
+}
+},
+"designSystems": []
+}

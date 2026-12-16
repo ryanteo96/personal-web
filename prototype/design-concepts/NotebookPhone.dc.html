@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field Notes notebook, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;family=Caveat:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1C1B18;text-decoration:none}
+.np-page{background-color:#F4F0E6;background-image:radial-gradient(#CBC3B2 1px,transparent 1.3px);background-size:20px 20px;background-position:10px 10px}
+.np-stamp{animation:npStamp .5s cubic-bezier(.2,1.6,.4,1) .8s both}
+@keyframes npStamp{from{opacity:0;transform:rotate(-8deg) scale(1.6)}to{opacity:.86;transform:rotate(-8deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.np-stamp{animation:none}}
+</style>
+</helmet>
+<div class="np-page" style="position:relative;width:390px;height:1760px;box-sizing:border-box;padding:16px 24px 40px;font-family:'Inter Tight',sans-serif;color:#1C1B18;display:flex;flex-direction:column">
+  <span aria-hidden="true" style="position:absolute;top:0;bottom:0;right:22px;width:10px;background:#1B1A17;border-radius:3px"></span>
+  <header style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:#5E5A50;padding-right:28px">
+    <span>Ryan Teo · p. 1</span>
+    <a href="#" aria-label="Open menu" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1C1B18" stroke-width="1.5" aria-hidden="true"><path d="M3 7h16M3 15h16"/></svg>
+    </a>
+  </header>
+
+  <h1 style="margin:72px 0 0;font-size:52px;line-height:.98;font-weight:800;letter-spacing:-.035em;padding-right:28px">I build interfaces that move.</h1>
+  <p style="margin:10px 0 0;font-family:'Caveat',cursive;font-size:28px;line-height:1.1;color:#2F4A9A;transform:rotate(-2deg)">and keep notes on everything else</p>
+
+  <div style="position:relative;margin:48px 0 0 24px;width:230px;transform:rotate(3deg);background:#FBFAF6;padding:10px 10px 40px;box-shadow:0 8px 18px rgba(40,30,10,.22)">
+    <div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#D9D3C6;color:#6F695D;display:flex;align-items:center;justify-content:center;font-size:12px">Portrait</div>
+    <span style="position:absolute;left:12px;bottom:8px;font-family:'Caveat',cursive;font-size:22px;color:#2F4A9A">me, somewhere good</span>
+    <span style="position:absolute;top:-12px;left:50%;width:96px;height:26px;margin-left:-48px;background:rgba(232,214,160,.75);transform:rotate(-4deg)"></span>
+  </div>
+  <a href="#" class="np-stamp" style="align-self:flex-end;margin:-40px 40px 0 0;padding:8px 14px;border:3px solid #C8432B;border-radius:4px;color:#C8432B;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:13px;letter-spacing:.12em;text-transform:uppercase;line-height:1.3;text-align:center;background:rgba(244,240,230,.6)">Open for<br>freelance</a>
+
+  <p style="margin:40px 28px 0 0;font-size:17px;line-height:1.55;color:#3D3A33">[Short intro in your words: what you build, who for, and what you do when the laptop is shut.]</p>
+
+  <section style="margin-top:72px;padding-right:28px">
+    <h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-.02em;border-bottom:2px solid #1C1B18;padding-bottom:10px">Work log</h2>
+    <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+      <a href="#" style="display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid #B9B09D">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#5E5A50">{{row.year}} · {{row.stack}}</span>
+        <span style="font-size:22px;font-weight:500">{{row.name}}</span>
+        <span style="font-family:'Caveat',cursive;font-size:22px;color:#2F4A9A">{{row.role}}</span>
+      </a>
+    </sc-for>
+  </section>
+
+  <p style="margin:auto 28px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;color:#5E5A50">On phones it is one page, not a spread: the band runs down the edge, and pages turn by swiping or scrolling.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { year: '2026', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2024', name: '[Project name]', role: '[Role]', stack: '[Stack]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
