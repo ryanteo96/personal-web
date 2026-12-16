@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Experience and Contact as notebook pages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;family=Caveat:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1C1B18;text-decoration:none}
+.e-rule{background-color:#F4F0E6;background-image:linear-gradient(90deg,transparent 0 118px,#E3A99C 118px 120px,transparent 120px)}
+.e-lines{background-image:repeating-linear-gradient(180deg,transparent 0 35px,#C9D3E3 35px 36px)}
+.e-mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:#5E5A50;text-transform:uppercase;letter-spacing:.08em}
+.e-hand{font-family:'Caveat',cursive;color:#2F4A9A}
+.e-field{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #8E8676;background:transparent;font-family:'Caveat',cursive;font-size:26px;color:#2F4A9A;padding:4px 0;outline:none}
+.e-field:focus{border-bottom:2px solid #2F4A9A}
+.e-cv{transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.e-cv:hover{transform:translateY(-24px) rotate(-2deg)}
+</style>
+</helmet>
+<div style="width:1440px;height:1760px;box-sizing:border-box;background:#26241F;font-family:'Inter Tight',sans-serif;color:#1C1B18;padding:64px 72px;display:flex;flex-direction:column;gap:64px">
+
+  <section class="e-rule" style="position:relative;height:860px;border-radius:6px;padding:40px 64px 40px 140px;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+    <span class="e-mono">Experience · p. 9</span>
+    <h1 style="margin:14px 0 0;font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1">Where I've worked</h1>
+    <ol class="e-lines" style="margin:36px 0 0;padding:0;list-style:none;width:900px;height:432px">
+      <li style="position:relative;padding:0 0 36px">
+        <span style="position:absolute;left:-118px;top:4px;width:100px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:#5E5A50">[yyyy]–now</span>
+        <p style="margin:0;font-size:24px;font-weight:700;line-height:36px">[Role] · [Company]</p>
+        <p style="margin:0;font-size:16px;line-height:36px;color:#3D3A33">[One line on the impact, in numbers if you have them.]</p>
+        <p class="e-hand" style="margin:0;font-size:24px;line-height:36px">[margin aside]</p>
+      </li>
+      <li style="position:relative;padding:0 0 36px">
+        <span style="position:absolute;left:-118px;top:4px;width:100px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:#5E5A50">[yyyy]–[yyyy]</span>
+        <p style="margin:0;font-size:24px;font-weight:700;line-height:36px">[Role] · [Company]</p>
+        <p style="margin:0;font-size:16px;line-height:36px;color:#3D3A33">[One line on the impact.]</p>
+      </li>
+      <li style="position:relative">
+        <span style="position:absolute;left:-118px;top:4px;width:100px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:#5E5A50">[yyyy]–[yyyy]</span>
+        <p style="margin:0;font-size:24px;font-weight:700;line-height:36px">[Degree or first role]</p>
+        <p style="margin:0;font-size:16px;line-height:36px;color:#3D3A33">[One line.]</p>
+      </li>
+    </ol>
+
+    <div style="position:absolute;right:56px;bottom:0;width:360px;height:300px;overflow:hidden">
+      <a href="#" class="e-cv" style="position:absolute;left:40px;top:40px;width:260px;height:300px;background:#FBFAF6;box-shadow:0 6px 16px rgba(40,30,10,.25);padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+        <span style="font-size:22px;font-weight:800">Ryan Teo — CV</span>
+        <span class="e-mono">PDF · [size]</span>
+        <span class="e-hand" style="font-size:24px;margin-top:8px">take one ↓</span>
+      </a>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:170px;background:#B48A5A;border-radius:6px 6px 0 0;box-shadow:0 -4px 12px rgba(40,30,10,.25);display:flex;align-items:center;justify-content:center;color:#2A1E10;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.08em">BACK POCKET · DOWNLOAD CV</div>
+    </div>
+  </section>
+
+  <section style="position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#FBFAF6;border-radius:4px;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+    <div style="padding:48px 56px;border-right:1px solid #CFC8B8;display:flex;flex-direction:column;gap:16px">
+      <span class="e-mono">Contact · postcard</span>
+      <h2 style="margin:0;font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1">Write to me</h2>
+      <p style="margin:0;font-size:17px;line-height:1.55;color:#3D3A33;max-width:440px">[One line for freelance clients: what kind of work you take on and how soon you reply.]</p>
+      <label style="margin-top:12px;display:flex;flex-direction:column;gap:4px"><span class="e-mono">Message</span>
+        <textarea class="e-field" rows="5" style="resize:none;background-image:repeating-linear-gradient(180deg,transparent 0 37px,#CFC8B8 37px 38px);line-height:38px;border-bottom:0" placeholder="Dear Ryan,"></textarea>
+      </label>
+    </div>
+    <div style="position:relative;padding:48px 56px;display:flex;flex-direction:column;gap:28px">
+      <div style="align-self:flex-end;width:110px;height:130px;border:2px dashed #8E8676;display:flex;align-items:center;justify-content:center;text-align:center" class="e-mono">Turnstile<br>check here</div>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="e-mono">From</span><input class="e-field" type="text" placeholder="Your name"></label>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="e-mono">Reply to</span><input class="e-field" type="email" placeholder="you@example.com"></label>
+      <label style="display:flex;flex-direction:column;gap:4px"><span class="e-mono">About</span><input class="e-field" type="text" placeholder="A freelance project, a role, or hello"></label>
+      <button type="button" style="align-self:flex-start;margin-top:8px;min-height:52px;padding:0 22px;border:3px solid #C8432B;border-radius:4px;background:transparent;color:#C8432B;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:14px;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-3deg);cursor:pointer">Stamp and send</button>
+      <p class="e-hand" style="margin:0;font-size:22px">on success the button stamps SENT across the card</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -72,6 +72,27 @@
 "w": 1440,
 "h": 1760,
 "title": "A3 · Dark logbook with tabs (desktop)"
+},
+"NotebookKit.dc.html": {
+"x": 2440,
+"y": 3200,
+"w": 1440,
+"h": 1240,
+"title": "Notebook kit"
+},
+"NotebookLife.dc.html": {
+"x": 3960,
+"y": 3200,
+"w": 1440,
+"h": 1200,
+"title": "Life page as a scrapbook spread"
+},
+"NotebookExpContact.dc.html": {
+"x": 5480,
+"y": 3200,
+"w": 1440,
+"h": 1760,
+"title": "Experience (ruled page) and Contact (postcard)"
 }
 },
 "order": [
@@ -83,7 +104,10 @@
 "DescentMobile.dc.html",
 "NotebookDesk.dc.html",
 "NotebookPhone.dc.html",
-"LogbookTabs.dc.html"
+"LogbookTabs.dc.html",
+"NotebookKit.dc.html",
+"NotebookLife.dc.html",
+"NotebookExpContact.dc.html"
 ],
 "notes": {
 "t1": {
@@ -148,6 +172,13 @@
 "w": 420,
 "text": "A3 Dark logbook: keeps A's dark, type-led look and adds physical touches only where they earn it: index-tab dividers as the main nav, page-edge stack, washi tape on screenshots, a stamp and handwritten margin notes per project. Lighter to build than A2.",
 "fill": "gray"
+},
+"t5": {
+"x": 2440,
+"y": 2900,
+"text": "Paper notebook, expanded: kit and the other pages",
+"kind": "title1",
+"maxW": 4400
 }
 },
 "designSystems": []
