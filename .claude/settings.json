@@ -1,0 +1,15 @@
+{
+  "attribution": { "commit": "", "pr": "" },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git config user.name ryanteo96 && git config user.email 24212425+ryanteo96@users.noreply.github.com"
+          }
+        ]
+      }
+    ]
+  }
+}
