@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field Notes, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F4F1EA;text-decoration:none}a:hover{color:#FF5B1F}
+.fm-line{display:block;overflow:hidden}
+.fm-line>span{display:block;animation:fmRise 1s cubic-bezier(.16,1,.3,1) both}
+.fm-line:nth-child(2)>span{animation-delay:.1s}.fm-line:nth-child(3)>span{animation-delay:.2s}
+@keyframes fmRise{from{transform:translateY(105%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.fm-line>span{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1760px;box-sizing:border-box;background:#0F0F0E;color:#F4F1EA;font-family:'Inter Tight',sans-serif;padding:20px 20px 32px;display:flex;flex-direction:column">
+  <header style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:13px">
+    <a href="#">Ryan Teo</a>
+    <a href="#" aria-label="Open menu" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#F4F1EA" stroke-width="1.5" aria-hidden="true"><path d="M3 7h16M3 15h16"/></svg>
+    </a>
+  </header>
+
+  <h1 style="margin:96px 0 0;font-size:46px;line-height:1;font-weight:800;letter-spacing:-.03em">
+    <span class="fm-line"><span>I build interfaces</span></span>
+    <span class="fm-line"><span>that move, and keep</span></span>
+    <span class="fm-line"><span style="color:#FF5B1F">notes on the rest.</span></span>
+  </h1>
+
+  <dl style="margin:40px 0 0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5;display:grid;grid-template-columns:100px minmax(0,1fr);row-gap:10px;border-top:1px solid #3A3934;padding-top:16px">
+    <dt style="color:#9C998F">Role</dt><dd style="margin:0">Software developer</dd>
+    <dt style="color:#9C998F">Freelance</dt><dd style="margin:0;color:#FF5B1F">Open to projects</dd>
+    <dt style="color:#9C998F">Last run</dt><dd style="margin:0">[distance] at [pace]</dd>
+  </dl>
+
+  <p style="margin:32px 0 0;font-size:17px;line-height:1.55;color:#CFCBC1">[Short intro in your words: what you build, who for, and what you do when the laptop is shut.]</p>
+
+  <section style="margin-top:88px">
+    <h2 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;border-bottom:1px solid #3A3934;padding-bottom:12px">Work log</h2>
+    <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+      <a href="#" style="display:flex;flex-direction:column;gap:12px;padding:20px 0;border-bottom:1px solid #3A3934;color:#F4F1EA">
+        <span style="height:110px;background:linear-gradient(135deg,#FF5B1F,#3A1A0D)"></span>
+        <span style="font-size:22px;font-weight:500">{{row.name}}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#CFCBC1">{{row.year}} · {{row.role}} · {{row.stack}}</span>
+      </a>
+    </sc-for>
+  </section>
+
+  <p style="margin:auto 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;color:#9C998F">On phones the thumbnails show by default (no hover), and the headline reveal is the only load motion.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { year: '2026', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2024', name: '[Project name]', role: '[Role]', stack: '[Stack]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
