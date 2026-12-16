@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Descent, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:1760px;box-sizing:border-box;overflow:hidden;background:linear-gradient(180deg,#DDF1F1 0%,#9BD3DA 22%,#1F7A92 46%,#0B3D5C 70%,#04152A 100%);color:#062236;font-family:'Syne',sans-serif">
+  <div aria-hidden="true" style="position:absolute;top:96px;bottom:48px;right:12px;width:6px;background:repeating-linear-gradient(180deg,currentColor 0 1px,transparent 1px 23px);opacity:.5"></div>
+  <span aria-hidden="true" style="position:absolute;top:38%;right:8px;width:14px;height:2px;background:#FFB547"></span>
+
+  <header style="display:flex;justify-content:space-between;align-items:center;padding:12px 28px 0 20px;font-family:'IBM Plex Mono',monospace;font-size:13px">
+    <a href="#">Ryan Teo</a>
+    <a href="#" aria-label="Open menu" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#062236" stroke-width="1.5" aria-hidden="true"><path d="M3 7h16M3 15h16"/></svg>
+    </a>
+  </header>
+
+  <section style="padding:112px 36px 0 20px">
+    <h1 style="margin:0;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em">Ryan Teo. Developer, surface level.</h1>
+    <p style="margin:24px 0 0;font-family:'IBM Plex Mono',monospace;font-size:14px;line-height:1.55">Software developer, open to freelance. Scroll to descend.</p>
+  </section>
+
+  <section style="margin-top:420px;padding:0 36px 0 20px;color:#F1FAFB">
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#FFB547">12 m</span>
+    <h2 style="margin:4px 0 0;font-size:36px;font-weight:700">Work</h2>
+    <div style="margin-top:20px;display:flex;flex-direction:column">
+      <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+        <a href="#" style="display:flex;flex-direction:column;gap:6px;padding:20px 0;border-top:1px solid rgba(241,250,251,.25)">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#FFB547">{{row.depth}}</span>
+          <span style="font-size:24px;font-weight:700">{{row.name}}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#E2F3F6">{{row.role}} · {{row.stack}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <p style="position:absolute;left:20px;right:36px;bottom:40px;margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.6;color:#CDEAF0">On phones the caustics layer is dropped; the colour shift and the depth gauge carry the idea.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { depth: '14 m', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { depth: '16 m', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { depth: '18 m', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { depth: '20 m', name: '[Project name]', role: '[Role]', stack: '[Stack]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field Notes, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F4F1EA;text-decoration:none}a:hover{color:#FF5B1F}
+::selection{background:#FF5B1F;color:#0F0F0E}
+.fn-line{display:block;overflow:hidden}
+.fn-line>span{display:block;animation:fnRise 1.1s cubic-bezier(.16,1,.3,1) both}
+.fn-line:nth-child(2)>span{animation-delay:.12s}.fn-line:nth-child(3)>span{animation-delay:.24s}
+@keyframes fnRise{from{transform:translateY(105%)}to{transform:none}}
+.fn-row{transition:background .4s cubic-bezier(.16,1,.3,1)}
+.fn-row:hover{background:#1A1A18}
+.fn-row:hover .fn-thumb{clip-path:inset(0 0 0 0)}
+.fn-thumb{clip-path:inset(0 0 100% 0);transition:clip-path .6s cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:reduce){.fn-line>span{animation:none}.fn-thumb{transition:none}}
+</style>
+</helmet>
+<div style="width:1440px;height:1760px;box-sizing:border-box;background:#0F0F0E;color:#F4F1EA;font-family:'Inter Tight',sans-serif;padding:40px 64px;display:flex;flex-direction:column">
+  <header style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.02em">
+    <a href="#">Ryan Teo / Field Notes</a>
+    <nav style="display:flex;gap:32px"><a href="#">Work</a><a href="#">Experience</a><a href="#">Life</a><a href="#" style="color:#FF5B1F">Contact</a></nav>
+  </header>
+
+  <section style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:64px;align-items:end;margin-top:160px">
+    <h1 style="margin:0;font-size:96px;line-height:.98;font-weight:800;letter-spacing:-.035em">
+      <span class="fn-line"><span>I build interfaces</span></span>
+      <span class="fn-line"><span>that move, and keep</span></span>
+      <span class="fn-line"><span style="color:#FF5B1F">notes on the rest.</span></span>
+    </h1>
+    <dl style="margin:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5;display:grid;grid-template-columns:120px minmax(0,1fr);row-gap:12px;border-top:1px solid #3A3934;padding-top:20px">
+      <dt style="color:#9C998F">Role</dt><dd style="margin:0">Software developer</dd>
+      <dt style="color:#9C998F">Based in</dt><dd style="margin:0">[City]</dd>
+      <dt style="color:#9C998F">Freelance</dt><dd style="margin:0;color:#FF5B1F">Open to projects</dd>
+      <dt style="color:#9C998F">Last run</dt><dd style="margin:0">[distance] at [pace]</dd>
+      <dt style="color:#9C998F">Reading</dt><dd style="margin:0">[book title]</dd>
+    </dl>
+  </section>
+
+  <p style="margin:56px 0 0;max-width:620px;font-size:20px;line-height:1.55;color:#CFCBC1">[Short intro in your words: what you build, who for, and what you do when the laptop is shut.] Freelance clients get a direct line to Contact from here.</p>
+
+  <section style="margin-top:150px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #3A3934;padding-bottom:16px">
+      <h2 style="margin:0;font-size:40px;font-weight:700;letter-spacing:-.02em">Work log</h2>
+      <a href="#" style="font-family:'JetBrains Mono',monospace;font-size:13px">All case studies</a>
+    </div>
+    <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+      <a href="#" class="fn-row" style="display:grid;grid-template-columns:90px minmax(0,1fr) 200px 220px 160px;gap:24px;align-items:center;padding:28px 0;border-bottom:1px solid #3A3934;color:#F4F1EA">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#9C998F">{{row.year}}</span>
+        <span style="font-size:30px;font-weight:500;letter-spacing:-.015em">{{row.name}}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#CFCBC1">{{row.role}}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#CFCBC1">{{row.stack}}</span>
+        <span class="fn-thumb" style="height:96px;background:linear-gradient(135deg,#FF5B1F,#3A1A0D)"></span>
+      </a>
+    </sc-for>
+  </section>
+
+  <section style="margin-top:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px;border-top:1px solid #3A3934;padding-top:20px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;color:#CFCBC1">
+    <div><span style="color:#9C998F">Photography</span><br>[camera], [lens]</div>
+    <div><span style="color:#9C998F">Running</span><br>[weekly km]</div>
+    <div><span style="color:#9C998F">Film and TV</span><br>[last watched]</div>
+    <div><span style="color:#9C998F">Books</span><br>[current read]</div>
+    <div><span style="color:#9C998F">Diving</span><br>[deepest dive]</div>
+    <div><span style="color:#9C998F">Travel</span><br>[last trip]</div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { year: '2026', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2025', name: '[Project name]', role: '[Role]', stack: '[Stack]' },
+        { year: '2024', name: '[Project name]', role: '[Role]', stack: '[Stack]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

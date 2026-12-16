@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewfinder, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#EDEAE3;text-decoration:none}a:hover{color:#F2C14E}
+.vf-focus{animation:vfFocus 1.6s cubic-bezier(.16,1,.3,1) both}
+@keyframes vfFocus{from{filter:blur(14px);transform:scale(1.04)}to{filter:none;transform:none}}
+.vf-mark{animation:vfMark 1.2s cubic-bezier(.16,1,.3,1) .2s both}
+@keyframes vfMark{from{inset:-28px}to{inset:24px}}
+.vf-rec{animation:vfRec 1.4s steps(2) infinite}
+@keyframes vfRec{50%{opacity:0}}
+.vf-frame{transition:transform .5s cubic-bezier(.16,1,.3,1),filter .5s}
+.vf-sheet:hover .vf-frame{filter:grayscale(1) brightness(.6)}
+.vf-sheet .vf-frame:hover{filter:none;transform:scale(1.03)}
+@media (prefers-reduced-motion:reduce){.vf-focus,.vf-mark,.vf-rec{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;height:1520px;box-sizing:border-box;background:#0B0B0A;color:#EDEAE3;font-family:'Archivo',sans-serif;padding:32px 48px 48px;display:flex;flex-direction:column">
+  <header style="display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:13px">
+    <a href="#">RYAN TEO</a>
+    <nav style="display:flex;gap:28px"><a href="#">Work</a><a href="#">Experience</a><a href="#">Life</a><a href="#">Contact</a></nav>
+  </header>
+
+  <section style="position:relative;margin-top:28px;height:760px">
+    <div class="vf-focus" style="position:absolute;inset:0;overflow:hidden">
+      <div data-picture-slot style="position:absolute;inset:0;background:linear-gradient(160deg,#3B4A48,#1A1F1C 60%,#0B0B0A);color:#8C948F;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:13px">Your best photograph, full bleed</div>
+    </div>
+    <div class="vf-mark" style="position:absolute;inset:24px;pointer-events:none">
+      <span style="position:absolute;top:0;left:0;width:40px;height:40px;border-top:2px solid #EDEAE3;border-left:2px solid #EDEAE3"></span>
+      <span style="position:absolute;top:0;right:0;width:40px;height:40px;border-top:2px solid #EDEAE3;border-right:2px solid #EDEAE3"></span>
+      <span style="position:absolute;bottom:0;left:0;width:40px;height:40px;border-bottom:2px solid #EDEAE3;border-left:2px solid #EDEAE3"></span>
+      <span style="position:absolute;bottom:0;right:0;width:40px;height:40px;border-bottom:2px solid #EDEAE3;border-right:2px solid #EDEAE3"></span>
+    </div>
+    <div style="position:absolute;top:48px;left:56px;display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:13px">
+      <span class="vf-rec" style="width:10px;height:10px;border-radius:50%;background:#E5483A"></span>Available for freelance
+    </div>
+    <div style="position:absolute;top:48px;right:56px;font-family:'IBM Plex Mono',monospace;font-size:13px">[f/ap] · [shutter] · ISO [iso]</div>
+    <div style="position:absolute;left:56px;bottom:52px;right:56px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+      <h1 style="margin:0;font-size:96px;line-height:.9;font-weight:850;font-stretch:68%;letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 2px 24px rgba(0,0,0,.45)">Ryan Teo<br>develops, frames,<br>ships.</h1>
+      <p style="margin:0;max-width:300px;font-size:17px;line-height:1.5;text-shadow:0 1px 12px rgba(0,0,0,.6)">Software developer. Photographer the rest of the time. Every project below is a frame worth keeping.</p>
+    </div>
+  </section>
+
+  <section style="margin-top:120px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:56px;font-weight:800;font-stretch:68%;text-transform:uppercase">Contact sheet</h2>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#A29E95">Roll [year] · selected work</span>
+    </div>
+    <div class="vf-sheet" style="position:relative;margin-top:24px;background:#161614;padding:28px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+      <div style="position:absolute;left:0;right:0;top:8px;height:8px;background:repeating-linear-gradient(90deg,transparent 0 14px,#0B0B0A 14px 26px)"></div>
+      <div style="position:absolute;left:0;right:0;bottom:8px;height:8px;background:repeating-linear-gradient(90deg,transparent 0 14px,#0B0B0A 14px 26px)"></div>
+      <a href="#" class="vf-frame" style="display:flex;flex-direction:column;gap:10px;position:relative">
+        <div data-picture-slot style="width:100%;aspect-ratio:3 / 2;background:#2A2E2B;color:#8C948F;display:flex;align-items:center;justify-content:center;font-size:12px">Project shot</div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#F2C14E">12A</span><span style="font-size:20px;font-weight:600">[Project name]</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#A29E95">[Role] · [Stack]</span>
+      </a>
+      <a href="#" class="vf-frame" style="display:flex;flex-direction:column;gap:10px;position:relative">
+        <div data-picture-slot style="width:100%;aspect-ratio:3 / 2;background:#2A2E2B;color:#8C948F;display:flex;align-items:center;justify-content:center;font-size:12px">Project shot</div>
+        <svg aria-hidden="true" viewBox="0 0 200 140" preserveAspectRatio="none" style="position:absolute;left:-14px;top:-14px;width:calc(100% + 28px);height:calc(66.6% + 28px);overflow:visible" fill="none" stroke="#F2C14E" stroke-width="3" stroke-linecap="round"><path d="M100 6C40 4 4 30 6 70s48 66 104 64 86-30 84-68S150 4 92 10"/></svg>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#F2C14E">13A · pick</span><span style="font-size:20px;font-weight:600">[Project name]</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#A29E95">[Role] · [Stack]</span>
+      </a>
+      <a href="#" class="vf-frame" style="display:flex;flex-direction:column;gap:10px;position:relative">
+        <div data-picture-slot style="width:100%;aspect-ratio:3 / 2;background:#2A2E2B;color:#8C948F;display:flex;align-items:center;justify-content:center;font-size:12px">Project shot</div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#F2C14E">14A</span><span style="font-size:20px;font-weight:600">[Project name]</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#A29E95">[Role] · [Stack]</span>
+      </a>
+      <a href="#" class="vf-frame" style="display:flex;flex-direction:column;gap:10px;position:relative">
+        <div data-picture-slot style="width:100%;aspect-ratio:3 / 2;background:#2A2E2B;color:#8C948F;display:flex;align-items:center;justify-content:center;font-size:12px">Project shot</div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#F2C14E">15A</span><span style="font-size:20px;font-weight:600">[Project name]</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#A29E95">[Role] · [Stack]</span>
+      </a>
+    </div>
+    <p style="margin:28px 0 0;max-width:640px;font-size:16px;line-height:1.55;color:#A29E95">Hover dims the rest of the sheet; clicking a frame unbends it into the case study. The Life page reuses the sheet as a film roll, with tabs for film and TV, books, dives and trips.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
