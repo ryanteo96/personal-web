@@ -80,17 +80,20 @@ html[data-v=C] .scrap-track{margin:0}
 @keyframes fadeOut{to{opacity:0}}
 @keyframes fadeIn{from{opacity:0}}
 
-/* A Physical: two-half 3D flip around the spine */
-html[data-v=A]::view-transition-old(leaf){z-index:1;transform-origin:left center;animation:aOut .45s cubic-bezier(.55,0,.85,.45) both}
-html[data-v=A]::view-transition-new(leaf),html[data-v=A]::view-transition-old(verso){animation:none}
-html[data-v=A]::view-transition-new(verso){transform-origin:right center;animation:aInR .45s cubic-bezier(.15,.55,.45,1) .45s both}
-@keyframes aOut{to{transform:perspective(1800px) rotateY(-90deg);filter:brightness(.7)}}
-@keyframes aInR{from{transform:perspective(1800px) rotateY(90deg);filter:brightness(.7)}}
-html[data-v=A].back::view-transition-old(verso){z-index:1;transform-origin:right center;animation:aOutR .45s cubic-bezier(.55,0,.85,.45) both}
-html[data-v=A].back::view-transition-new(verso),html[data-v=A].back::view-transition-old(leaf){animation:none}
-html[data-v=A].back::view-transition-new(leaf){transform-origin:left center;animation:aIn .45s cubic-bezier(.15,.55,.45,1) .45s both}
-@keyframes aOutR{to{transform:perspective(1800px) rotateY(90deg);filter:brightness(.7)}}
-@keyframes aIn{from{transform:perspective(1800px) rotateY(-90deg);filter:brightness(.7)}}
+/* tabs never take part in a page turn */
+.tabs{view-transition-name:tabs}
+::view-transition-old(tabs){display:none}
+::view-transition-new(tabs){animation:none}
+
+/* A Physical: e-reader page curl, driven by GSAP (no View Transition) */
+.curl{position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(0 -100vw)} /* the sheet never rises past the book's top or bottom */
+.curl>*{position:absolute;top:0}
+.curl .fill{left:0;width:100%;height:100%}
+.curl .strip{position:absolute;left:0;top:0;height:4000px;transform-origin:0 0}
+.curl .back{transform-origin:0 0;overflow:hidden}
+.curl .fresh .aside,.curl .fresh .stamp{visibility:hidden} /* they draw in after the page lands */
+.curl .back::after{content:"";position:absolute;inset:0;background:rgba(244,240,230,.18)}
+html[data-v=A]:not(.rm) .spread{touch-action:pan-y;cursor:grab}
 
 /* B Quiet: old fades, new sheet slides in flat */
 html[data-v=B]::view-transition-old(leaf),html[data-v=B]::view-transition-old(verso){animation:fadeOut .25s ease both}
@@ -165,7 +168,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 const html = document.documentElement;
 const VARIANTS = {
   A: {name: 'Physical', spec: [
-    ['Page turn', 'View Transitions + CSS keyframes', 'Two-half 3D flip around the spine: 450ms ease-in to edge-on, then 450ms ease-out. 900ms total, dims to 70% at the fold.'],
+    ['Page turn', 'GSAP + clip-path/matrix (not a View Transition)', 'E-reader curl: the corner travels over the spine, the sheet folds along the crease, its back carries the next page. 700ms power2.inOut on a tab click. Drag the outer page edge to turn by hand; release past the spine to finish.'],
     ['Handwriting', 'GSAP (SVG text)', 'Glyph outlines stroke in over 1.4s power1.inOut, ink fills in 0.4s. Starts when the page lands.'],
     ['Stamp', 'GSAP timeline', 'Lifts in at 1.9×, slams in 180ms power4.in, settles in 350ms elastic.out(1, .5), page dips 2px.'],
     ['Scroll', 'GSAP ScrollTrigger + Lenis', 'Spread pins for 2000px. Items tape on in sequence, scrub 1. Lenis lerp 0.1.'],
@@ -269,9 +272,111 @@ function arrive() {
   gsap.delayedCall(v === 'B' ? .9 : 1.1, () => playStamp(st, st?.closest('.page')));
 }
 
+// ---------- A: page curl ----------
+// The turning sheet folds along the perpendicular bisector of its grabbed corner C and where that corner is now (P).
+// The part past the crease is mirrored across it; two mirrors (spine, then crease) make a plain rotation, so the
+// sheet's back face (the next page) is drawn unmirrored with one CSS matrix.
+const poly = pts => `polygon(${pts.map(p => `${p[0]}px ${p[1]}px`).join(',')})`;
+function halfPlane(pts, M, n, side) {
+  const f = p => ((p[0] - M[0]) * n[0] + (p[1] - M[1]) * n[1]) * side, out = [];
+  pts.forEach((a, j) => {
+    const b = pts[(j + 1) % pts.length], fa = f(a), fb = f(b);
+    if (fa >= 0) out.push(a);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); }
+  });
+  return out;
+}
+let turning = null;
+function startCurl(i, cy) {
+  const fwd = i > current, s = fwd ? 1 : -1;
+  const W = $('#leaf').offsetWidth, H = $('#leaf').offsetHeight;
+  const x0 = fwd ? W : 0, k = fwd ? 2 * W : W, C = [W + s * W, cy ?? H];
+  const o = PAGES[current], nw = PAGES[i];
+  const sheet = (html, side, paper, left) => {
+    const el = document.createElement('section');
+    el.className = `page ${side} ${paper}`;
+    el.style.cssText = `position:absolute;top:0;left:${left}px;width:${W}px;height:${H}px;view-transition-name:none`;
+    el.innerHTML = html; return el;
+  };
+  const ov = document.createElement('div'); ov.className = 'curl';
+  const under = sheet(nw[fwd ? 'leaf' : 'verso'], fwd ? 'leaf' : 'verso', nw.paper, x0);
+  const shadowWrap = document.createElement('div'); shadowWrap.className = 'fill';
+  shadowWrap.innerHTML = `<div class="strip" style="width:90px;background:linear-gradient(to right,rgba(0,0,0,.38),rgba(0,0,0,0))"></div>`;
+  const front = sheet(o[fwd ? 'leaf' : 'verso'], fwd ? 'leaf' : 'verso', o.paper, x0);
+  const backWrap = document.createElement('div'); backWrap.className = 'fill';
+  backWrap.style.filter = 'drop-shadow(0 0 14px rgba(0,0,0,.28))';
+  const back = sheet(nw[fwd ? 'verso' : 'leaf'], fwd ? 'verso' : 'leaf', nw.paper, 0); back.classList.add('back');
+  back.insertAdjacentHTML('beforeend', `<div class="strip" style="z-index:2;width:${W}px;background:linear-gradient(to right,rgba(60,45,20,.3) 0,rgba(255,255,255,.55) 14px,rgba(255,255,255,0) 90px,rgba(60,45,20,.14) 100%)"></div>`);
+  backWrap.append(back);
+  ov.append(under, shadowWrap, front, backWrap);
+  $('#spread').append(ov);
+  const rect = [[x0, 0], [x0 + W, 0], [x0 + W, H], [x0, H]];
+  const place = (el, M, ang) => el.style.transform = `translate(${M[0]}px,${M[1]}px) rotate(${ang}rad) translateY(-50%)`;
+  function update(P) {
+    const dx = C[0] - P[0], dy = C[1] - P[1], d = Math.hypot(dx, dy);
+    backWrap.hidden = shadowWrap.hidden = d < .5;
+    if (d < .5) { front.style.clipPath = 'none'; return; }
+    const n = [dx / d, dy / d], M = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2];
+    const turned = halfPlane(rect, M, n, 1);
+    front.style.clipPath = poly(halfPlane(rect, M, n, -1).map(p => [p[0] - x0, p[1]]));
+    shadowWrap.style.clipPath = poly(turned);
+    place(shadowWrap.firstChild, M, Math.atan2(n[1], n[0]));
+    back.style.clipPath = poly(turned.map(p => [k - p[0], p[1]]));
+    // A = reflect(crease) ∘ (u,y) -> (k-u, y)
+    const a = -(1 - 2 * n[0] * n[0]), b = 2 * n[0] * n[1], c = -2 * n[0] * n[1], dd = 1 - 2 * n[1] * n[1];
+    const mn = 2 * (M[0] * n[0] + M[1] * n[1]);
+    const e = k * (1 - 2 * n[0] * n[0]) + mn * n[0], f = -2 * k * n[0] * n[1] + mn * n[1];
+    // foreshorten across the crease so the turned part reads as paper lifting, flattening out as it lands
+    const prog = Math.min(1, Math.max(0, (C[0] - P[0]) * s / (2 * W))), g = .4 * (1 - prog), mg = g * (M[0] * n[0] + M[1] * n[1]);
+    const S = [1 - g * n[0] * n[0], -g * n[0] * n[1], -g * n[0] * n[1], 1 - g * n[1] * n[1]]; // [s11, s21, s12, s22]
+    const mul = (x, y) => [S[0] * x + S[2] * y, S[1] * x + S[3] * y];
+    const c1 = mul(a, b), c2 = mul(c, dd), t = mul(e, f);
+    back.style.transform = `matrix(${c1[0]},${c1[1]},${c2[0]},${c2[1]},${t[0] + mg * n[0]},${t[1] + mg * n[1]})`;
+    place(back.lastChild, [k - M[0], M[1]], Math.atan2(n[1], -n[0]));
+    back.lastChild.style.opacity = shadowWrap.style.opacity = 1 - prog ** 3; // shading fades as the sheet lies flat
+  }
+  const pivot = [W, C[1]];
+  under.classList.add('fresh'); back.classList.add('fresh');
+  return {C, W, s, pivot, update,
+    // the sheet stays bound: the corner may not get farther from either end of the spine than it started
+    clamp(P) {
+      for (const q of [[W, 0], [W, H]]) {
+        const max = Math.hypot(C[0] - q[0], C[1] - q[1]), vx = P[0] - q[0], vy = P[1] - q[1], r = Math.hypot(vx, vy);
+        if (r > max) P = [q[0] + vx / r * max, q[1] + vy / r * max];
+      }
+      return P;
+    },
+    end(done) { if (done) { current = i; render(i); } ov.remove(); turning = null; if (done) arrive(); }};
+}
+function curlTo(i) {
+  const t = turning = startCurl(i), st = {th: 0};
+  gsap.to(st, {th: Math.PI, duration: .7, ease: 'power2.inOut',
+    onUpdate: () => t.update(t.clamp([t.pivot[0] + t.s * t.W * Math.cos(st.th), t.C[1] - .08 * t.W * Math.sin(st.th)])),
+    onComplete: () => t.end(true)});
+}
+// drag the outer edge of either page to turn by hand
+$('#spread').addEventListener('pointerdown', e => {
+  if (v !== 'A' || rm || turning) return;
+  const r = $('#spread').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const i = x > r.width - 90 ? current + 1 : x < 90 ? current - 1 : -1;
+  if (i < 0 || i >= PAGES.length) return;
+  const t = turning = startCurl(i, y);
+  const sp = $('#spread'); sp.setPointerCapture(e.pointerId);
+  const pos = ev => t.clamp([ev.clientX - r.left, ev.clientY - r.top]);
+  let P = pos(e); t.update(P);
+  const move = ev => { P = pos(ev); t.update(P); };
+  sp.addEventListener('pointermove', move);
+  sp.addEventListener('pointerup', () => {
+    sp.removeEventListener('pointermove', move);
+    const done = (P[0] - t.pivot[0]) * t.s < 0, to = done ? [t.pivot[0] - t.s * t.W, t.C[1]] : t.C, st = {x: P[0], y: P[1]};
+    gsap.to(st, {x: to[0], y: to[1], duration: .35, ease: 'power2.out', onUpdate: () => t.update(t.clamp([st.x, st.y])), onComplete: () => t.end(done)});
+  }, {once: true});
+});
+
 // ---------- page turn ----------
 async function go(i) {
-  if (i === current) return;
+  if (i === current || turning) return;
+  if (v === 'A' && !rm) return curlTo(i);
   const back = i < current;
   html.classList.toggle('back', back);
   html.style.setProperty('--dir', back ? -1 : 1);
