@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "prototype/motion-language/index.html"
+        ],
+        "createdAt": "2026-12-18T05:15:23.310Z",
+        "reason": "agent: stamp red #C8432B on paper is the palette decided in map ticket #6; decorative rubber stamp in a throwaway prototype"
+      }
+    ]
+  }
+}
