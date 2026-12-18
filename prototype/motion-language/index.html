@@ -45,10 +45,18 @@ h2{margin:60px 0 18px;font-size:44px;line-height:1;font-weight:800;letter-spacin
 .stamp{position:absolute;right:52px;bottom:120px;padding:10px 14px;border:3px double var(--red);border-radius:6px;color:var(--red);font:700 15px/1.1 'JetBrains Mono',monospace;text-align:center;letter-spacing:.06em;transform:rotate(-9deg);opacity:.88;mix-blend-mode:multiply}
 .postcard{margin-top:28px;display:grid;gap:14px;font:14px 'JetBrains Mono',monospace;color:#5E5A50}
 .postcard span{display:block;border-bottom:1px solid #9C968A;padding-bottom:6px}
-.tabs{position:absolute;right:6px;top:70px;display:flex;flex-direction:column;gap:6px;z-index:5}
-.tabs button{all:unset;cursor:pointer;width:22px;padding:14px 10px 14px 14px;writing-mode:vertical-rl;background:#D9CFB8;border-radius:0 6px 6px 0;font:600 12px 'JetBrains Mono',monospace;color:#3D3A33;box-shadow:2px 2px 6px rgba(0,0,0,.25)}
-.tabs button[aria-current=page]{background:var(--paper);color:var(--red)}
-.tabs button:focus-visible{outline:2px solid var(--red)}
+/* die-cut index tabs: tucked under the page edge; the current one lies on top, in paper */
+.book-wrap{--pad:40px;--tabw:34px;--tuck:8px}
+.spread{z-index:1}
+.tabs{position:absolute;top:96px;right:calc(var(--pad) - var(--tabw) + var(--tuck));display:flex;flex-direction:column;gap:3px;filter:drop-shadow(2px 2px 3px rgba(0,0,0,.35))}
+.tabs button{all:unset;position:relative;cursor:pointer;width:var(--tabw);min-height:96px;box-sizing:border-box;padding:18px 0 18px var(--tuck);display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#3D3A33;
+  background:var(--tab);border-radius:0 9px 9px 0;clip-path:polygon(0 0,calc(100% - 2px) 7px,100% 16px,100% calc(100% - 16px),calc(100% - 2px) calc(100% - 7px),0 100%);
+  background-image:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 14px)}
+.tabs button span{opacity:.55;margin-bottom:6px}
+.tabs button:hover{transform:translateX(3px)}
+.tabs button[aria-current=page]{z-index:2;background:var(--paper);color:var(--red);transform:translateX(3px)}
+.tabs button:focus-visible{outline:2px solid var(--red);outline-offset:-4px}
 
 /* scroll demo: scrapbook spread */
 .scrap-head{max-width:1240px;margin:0 auto;padding:0 40px;color:#A9A293;font:13px 'JetBrains Mono',monospace}
@@ -124,15 +132,16 @@ html.rm .aside,html.rm .stamp{animation:none!important}
 /* phone: one page per route, tabs along the top, scrapbook as a column */
 @media (max-width:760px){
   .intro,.book-wrap,.scrap-head{padding-left:14px;padding-right:14px}
-  .book-wrap{display:flex;flex-direction:column}
-  .tabs{order:-1;position:static;flex-direction:row;gap:4px;padding-left:10px}
-  .tabs button{writing-mode:horizontal-tb;width:auto;padding:8px 10px;border-radius:6px 6px 0 0;box-shadow:none}
+  .book-wrap{--pad:36px;--tabw:30px;--tuck:8px;padding-right:var(--pad)}
+  .tabs{top:60px}
+  .tabs button{min-height:80px;padding-block:14px;font-size:10px}
   .spread{grid-template-columns:1fr;height:auto}
   .verso{display:none}
   .page{padding:26px 22px}
-  .leaf{border-radius:6px;box-shadow:none}
-  .half{position:relative;min-height:440px}
-  .half+.half{border-top:1px dashed #CBC3B2;padding-top:20px}
+  .leaf{border-radius:6px;box-shadow:none;min-height:calc(100svh - 120px)}
+  .curl .verso{display:block} /* the back of the turning sheet */
+  .half{position:relative;min-height:380px}
+  .half+.half{min-height:330px}
   h1{margin-top:44px;font-size:46px}h2{margin-top:36px;font-size:34px}
   .aside{font-size:28px}
   .body{left:0;right:0;bottom:0}
@@ -211,7 +220,7 @@ const VARIANTS = {
   ]},
 };
 VARIANTS.D = {name: 'Chosen', spec: [
-  ['Page turn', VARIANTS.A.spec[0][1], VARIANTS.A.spec[0][2] + ' Phone: one page; the sheet curls off to the left, its back is blank paper; tap or swipe from either edge; the corner starts at the bottom of the visible screen.'],
+  ['Page turn', VARIANTS.A.spec[0][1], VARIANTS.A.spec[0][2] + ' Phone: always one page, desktop always a spread. The same curl turns the single page toward the left edge, its back showing the page faintly mirrored through the paper; tap or swipe from either edge; the corner starts at the bottom of the visible screen.'],
   VARIANTS.B.spec[1],
   VARIANTS.A.spec[2],
   ['Scroll', VARIANTS.A.spec[3][1], VARIANTS.A.spec[3][2] + ' Phone: no pin; the pages stack and each page scrubs its own items in as it crosses the screen. Lenis leaves touch scrolling native.'],
@@ -226,7 +235,10 @@ html.classList.toggle('rm', rm);
 const pick = v === 'D' ? {turn: 'A', hand: 'B', stamp: 'A', scroll: 'A'} : {turn: v, hand: v, stamp: v, scroll: v};
 html.classList.toggle('curlable', pick.turn === 'A' && !rm);
 const phone = matchMedia('(max-width:760px)').matches; // shortcut: read once, reload after resizing
-const face = (pg, side) => !phone ? pg[side] : side === 'leaf' ? `<div class="half">${pg.verso}</div><div class="half">${pg.leaf}</div>` : '';
+// phone: a route is one page (its two halves merged under one folio); desktop: a two-page spread
+const onePage = pg => `<div class="half">${pg.verso}</div><div class="half">${pg.leaf.replace(/<div class="folio">.*?<\/div>/, '')}</div>`;
+const face = (pg, side) => !phone ? pg[side] : side === 'leaf' ? onePage(pg) : '';
+const bleed = pg => `<div style="position:absolute;inset:0;padding:inherit;transform:scaleX(-1);opacity:.09">${onePage(pg)}</div>`;
 
 const PAGES = [
   {id: 'home', label: 'Home', verso: `<div class="folio"><span>Ryan Teo</span><span>p. 1</span></div>
@@ -263,7 +275,8 @@ function render(i) {
     el.className = `page ${side} ${p.paper}`;
     el.innerHTML = face(p, side);
   }
-  $('#tabs').innerHTML = PAGES.map((pg, j) => `<button data-i="${j}" ${j === i ? 'aria-current="page"' : ''}>${pg.label}</button>`).join('');
+  const TAB = ['#CDB98F', '#A8B79B', '#A5B6C8', '#D3A287'];
+  $('#tabs').innerHTML = PAGES.map((pg, j) => `<button data-i="${j}" style="--tab:${TAB[j]}" ${j === i ? 'aria-current="page"' : ''}><span>0${j + 1}</span>${pg.label}</button>`).join('');
 }
 
 // ---------- handwriting + stamp, per variant ----------
@@ -341,7 +354,7 @@ function startCurl(i, cy) {
   const front = sheet(face(o, fwd ? 'leaf' : 'verso'), fwd ? 'leaf' : 'verso', o.paper, x0);
   const backWrap = document.createElement('div'); backWrap.className = 'fill';
   backWrap.style.filter = 'drop-shadow(0 0 14px rgba(0,0,0,.28))';
-  const back = sheet(face(nw, fwd ? 'verso' : 'leaf'), fwd ? 'verso' : 'leaf', nw.paper, 0); back.classList.add('back');
+  const back = sheet(phone && fwd ? bleed(o) : face(nw, fwd ? 'verso' : 'leaf'), fwd ? 'verso' : 'leaf', nw.paper, 0); back.classList.add('back');
   back.insertAdjacentHTML('beforeend', `<div class="strip" style="z-index:2;width:${W}px;background:linear-gradient(to right,rgba(60,45,20,.3) 0,rgba(255,255,255,.55) 14px,rgba(255,255,255,0) 90px,rgba(60,45,20,.14) 100%)"></div>`);
   backWrap.append(back);
   ov.append(under, shadowWrap, front, backWrap);
