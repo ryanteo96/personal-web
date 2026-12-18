@@ -1,0 +1,335 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway, never merge.
+  Answers the map ticket "Define the paper notebook's motion language" (#9).
+  Three motion languages for the paper notebook, switchable via ?variant=A|B|C:
+  A Physical (3D page flip), B Quiet (flat slide), C Cinematic (camera dolly).
+  Each covers page turn (route change), handwriting draw-in, stamp press, and scroll choreography.
+  Open the file in Chrome (View Transitions). Click the index tabs to turn pages; scroll for the scrapbook spread.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: notebook motion language</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<style>
+:root{--ink:#1C1B18;--pencil:#2F4A9A;--red:#C8432B;--tape:#E8D6A0;--paper:#F4F0E6;--desk:#26241F;--dir:1}
+*{box-sizing:border-box}
+html.lenis,html.lenis body{height:auto}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:'Inter Tight',sans-serif;overflow-x:hidden}
+.intro{max-width:1240px;margin:0 auto;padding:28px 40px 0;color:#A9A293;font:13px/1.5 'JetBrains Mono',monospace}
+
+/* notebook */
+.book-wrap{max-width:1240px;margin:0 auto;padding:28px 40px 80px;position:relative}
+.spread{position:relative;display:grid;grid-template-columns:1fr 1fr;height:640px;border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.3)}
+.page{position:relative;padding:44px 52px;background-color:var(--paper);overflow:hidden}
+.dot{background-image:radial-gradient(#CBC3B2 1px,transparent 1.3px);background-size:22px 22px;background-position:11px 11px}
+.ruled{background-image:linear-gradient(transparent 31px,#C9D3E6 32px);background-size:100% 32px}
+.verso{border-radius:6px 0 0 6px;box-shadow:inset -28px 0 30px -20px rgba(60,45,20,.28);view-transition-name:verso}
+.leaf{border-radius:0 6px 6px 0;box-shadow:inset 28px 0 30px -20px rgba(60,45,20,.22);view-transition-name:leaf}
+.folio{display:flex;justify-content:space-between;font:12px 'JetBrains Mono',monospace;color:#5E5A50}
+h1{margin:90px 0 0;font-size:72px;line-height:.98;font-weight:800;letter-spacing:-.035em}
+h2{margin:60px 0 18px;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.aside{margin:16px 0 0;font-family:'Caveat',cursive;font-size:34px;line-height:1.15;color:var(--pencil);transform:rotate(-2deg);transform-origin:left;width:max-content;max-width:100%}
+.aside svg{display:block;overflow:visible;height:1.25em}
+.aside svg text{font-family:'Caveat',cursive;font-size:34px;font-weight:500;fill:var(--pencil);stroke:var(--pencil);stroke-width:.7}
+.body{position:absolute;left:52px;right:52px;bottom:44px;margin:0;font-size:17px;line-height:1.55;color:#3D3A33}
+.row{display:flex;gap:16px;font-size:17px;line-height:32px}.row b{font:500 13px/32px 'JetBrains Mono',monospace;color:#5E5A50;width:86px}
+.photo{position:absolute;background:#7d8b8f linear-gradient(160deg,#9fb0b3,#4d5a5e);box-shadow:0 6px 14px rgba(0,0,0,.25);border:8px solid #fff;border-bottom-width:28px}
+.photo::before{content:"";position:absolute;top:-20px;left:50%;width:70px;height:22px;margin-left:-35px;background:var(--tape);opacity:.85;transform:rotate(-4deg)}
+.stamp{position:absolute;right:52px;bottom:120px;padding:10px 14px;border:3px double var(--red);border-radius:6px;color:var(--red);font:700 15px/1.1 'JetBrains Mono',monospace;text-align:center;letter-spacing:.06em;transform:rotate(-9deg);opacity:.88;mix-blend-mode:multiply}
+.postcard{margin-top:28px;display:grid;gap:14px;font:14px 'JetBrains Mono',monospace;color:#5E5A50}
+.postcard span{display:block;border-bottom:1px solid #9C968A;padding-bottom:6px}
+.tabs{position:absolute;right:6px;top:70px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.tabs button{all:unset;cursor:pointer;width:22px;padding:14px 10px 14px 14px;writing-mode:vertical-rl;background:#D9CFB8;border-radius:0 6px 6px 0;font:600 12px 'JetBrains Mono',monospace;color:#3D3A33;box-shadow:2px 2px 6px rgba(0,0,0,.25)}
+.tabs button[aria-current=page]{background:var(--paper);color:var(--red)}
+.tabs button:focus-visible{outline:2px solid var(--red)}
+
+/* scroll demo: scrapbook spread */
+.scrap-head{max-width:1240px;margin:0 auto;padding:0 40px;color:#A9A293;font:13px 'JetBrains Mono',monospace}
+.scrap{position:relative;overflow:hidden}
+.scrap-pin{height:100vh;display:flex;align-items:center}
+.scrap-track{display:flex;gap:0;padding:0 40px;margin:0 auto;height:620px}
+.scrap-track .page{width:560px;height:620px;flex:none}
+.scrap-track .page:first-child{border-radius:6px 0 0 6px}.scrap-track .page:last-child{border-radius:0 6px 6px 0}
+html[data-v=C] .scrap-track{margin:0}
+.item{position:absolute}
+.ticket{width:200px;padding:14px;background:#EFE3C2;border-left:2px dashed #B9A777;font:12px/1.4 'JetBrains Mono',monospace;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.note{font-family:'Caveat',cursive;font-size:30px;color:var(--pencil)}
+.end{height:60vh}
+
+/* prototype chrome */
+.panel{position:fixed;left:16px;top:16px;z-index:50;width:330px;background:#111;color:#eee;border-radius:10px;padding:14px 16px;font:12px/1.45 'JetBrains Mono',monospace;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.panel h3{margin:0 0 8px;font-size:13px;color:#ffcf6b}
+.panel dl{margin:0}.panel dt{margin-top:8px;color:#fff;font-weight:500;display:flex;justify-content:space-between}
+.panel dd{margin:2px 0 0;color:#aaa}
+.panel button{all:unset;cursor:pointer;color:#ffcf6b}
+.panel label{display:block;margin-top:10px;color:#fff}
+.panel .min{float:right}
+.panel.closed dl,.panel.closed label{display:none}
+.switcher{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:#111;color:#fff;border-radius:999px;padding:8px 14px;font:13px 'JetBrains Mono',monospace;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.switcher button{all:unset;cursor:pointer;padding:0 6px;font-size:16px}
+
+/* ---------- page turn: View Transitions ---------- */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes fadeIn{from{opacity:0}}
+
+/* A Physical: two-half 3D flip around the spine */
+html[data-v=A]::view-transition-old(leaf){z-index:1;transform-origin:left center;animation:aOut .45s cubic-bezier(.55,0,.85,.45) both}
+html[data-v=A]::view-transition-new(leaf),html[data-v=A]::view-transition-old(verso){animation:none}
+html[data-v=A]::view-transition-new(verso){transform-origin:right center;animation:aInR .45s cubic-bezier(.15,.55,.45,1) .45s both}
+@keyframes aOut{to{transform:perspective(1800px) rotateY(-90deg);filter:brightness(.7)}}
+@keyframes aInR{from{transform:perspective(1800px) rotateY(90deg);filter:brightness(.7)}}
+html[data-v=A].back::view-transition-old(verso){z-index:1;transform-origin:right center;animation:aOutR .45s cubic-bezier(.55,0,.85,.45) both}
+html[data-v=A].back::view-transition-new(verso),html[data-v=A].back::view-transition-old(leaf){animation:none}
+html[data-v=A].back::view-transition-new(leaf){transform-origin:left center;animation:aIn .45s cubic-bezier(.15,.55,.45,1) .45s both}
+@keyframes aOutR{to{transform:perspective(1800px) rotateY(90deg);filter:brightness(.7)}}
+@keyframes aIn{from{transform:perspective(1800px) rotateY(-90deg);filter:brightness(.7)}}
+
+/* B Quiet: old fades, new sheet slides in flat */
+html[data-v=B]::view-transition-old(leaf),html[data-v=B]::view-transition-old(verso){animation:fadeOut .25s ease both}
+html[data-v=B]::view-transition-new(leaf),html[data-v=B]::view-transition-new(verso){animation:bIn .55s cubic-bezier(.2,.8,.2,1) both}
+html[data-v=B]::view-transition-new(leaf){animation-delay:.06s}
+@keyframes bIn{from{opacity:0;transform:translateX(calc(6% * var(--dir)))}}
+
+/* C Cinematic: the whole book dollies out and the next spread dollies in */
+html[data-v=C] .leaf,html[data-v=C] .verso{view-transition-name:none}
+html[data-v=C] .spread{view-transition-name:book}
+html[data-v=C]::view-transition-old(book){animation:cOut .5s cubic-bezier(.7,0,.84,0) both}
+html[data-v=C]::view-transition-new(book){animation:cIn .65s cubic-bezier(.16,1,.3,1) .35s both}
+@keyframes cOut{to{opacity:0;transform:scale(.82) translateX(calc(-55% * var(--dir))) rotate(calc(-2deg * var(--dir)))}}
+@keyframes cIn{from{opacity:0;transform:scale(.82) translateX(calc(55% * var(--dir))) rotate(calc(2deg * var(--dir)))}}
+
+/* B handwriting is pure CSS */
+.aside.wipe{animation:wipe 1.2s steps(22) .1s both}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -10% 0 0)}}
+/* B stamp is pure CSS */
+.stamp.press{animation:bStamp .32s cubic-bezier(.3,0,.2,1) both}
+@keyframes bStamp{from{opacity:0;transform:rotate(-9deg) scale(1.15)}}
+
+/* reduced motion: crossfade, everything starts drawn */
+html.rm::view-transition-old(*){animation:fadeOut .2s both!important;transform:none!important}
+html.rm::view-transition-new(*){animation:fadeIn .2s both!important;transform:none!important}
+html.rm .aside,html.rm .stamp{animation:none!important}
+
+@media (max-width:760px){.spread{grid-template-columns:1fr;height:auto}.page{min-height:520px}.panel{display:none}}
+</style>
+</head>
+<body>
+<div class="intro">PROTOTYPE · motion language · click an index tab to turn the page, scroll down for the scrapbook spread</div>
+<div class="book-wrap">
+  <div class="spread" id="spread">
+    <section class="page verso dot" id="verso"></section>
+    <section class="page leaf dot" id="leaf"></section>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+</div>
+
+<div class="scrap-head">Scroll choreography within a spread: Life scrapbook ↓</div>
+<section class="scrap" id="scrap">
+  <div class="scrap-pin"><div class="scrap-track" id="track">
+    <div class="page dot">
+      <div class="folio"><span>Life</span><span>p. 12</span></div>
+      <div class="item photo" style="left:60px;top:80px;width:240px;height:200px;transform:rotate(-4deg)"></div>
+      <div class="item note" style="left:330px;top:120px">Sipadan, 18 m</div>
+      <div class="item photo" style="left:200px;top:330px;width:260px;height:190px;transform:rotate(3deg)"></div>
+    </div>
+    <div class="page ruled">
+      <div class="folio"><span>Run log</span><span>p. 13</span></div>
+      <div class="item ticket" style="left:60px;top:90px;transform:rotate(-2deg)">ADMIT ONE<br>Perfect Days<br>Row F · Seat 7</div>
+      <div class="item note" style="left:300px;top:110px">Berlin, 42.2 km</div>
+      <div class="item stamp" style="right:70px;bottom:90px">DIVE LOG<br>✓ 24</div>
+      <div class="item photo" style="left:80px;top:300px;width:220px;height:220px;transform:rotate(-6deg)"></div>
+    </div>
+    <div class="page dot">
+      <div class="folio"><span>Reading</span><span>p. 14</span></div>
+      <div class="item ticket" style="left:70px;top:100px;transform:rotate(3deg)">BOARDING<br>KUL → TYO<br>Gate C12</div>
+      <div class="item note" style="left:90px;top:280px">Now reading: Piranesi</div>
+      <div class="item photo" style="left:250px;top:330px;width:230px;height:180px;transform:rotate(5deg)"></div>
+    </div>
+  </div></div>
+</section>
+<div class="end"></div>
+
+<aside class="panel" id="panel"></aside>
+<div class="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+
+<script>
+gsap.registerPlugin(ScrollTrigger, SplitText);
+const html = document.documentElement;
+const VARIANTS = {
+  A: {name: 'Physical', spec: [
+    ['Page turn', 'View Transitions + CSS keyframes', 'Two-half 3D flip around the spine: 450ms ease-in to edge-on, then 450ms ease-out. 900ms total, dims to 70% at the fold.'],
+    ['Handwriting', 'GSAP (SVG text)', 'Glyph outlines stroke in over 1.4s power1.inOut, ink fills in 0.4s. Starts when the page lands.'],
+    ['Stamp', 'GSAP timeline', 'Lifts in at 1.9×, slams in 180ms power4.in, settles in 350ms elastic.out(1, .5), page dips 2px.'],
+    ['Scroll', 'GSAP ScrollTrigger + Lenis', 'Spread pins for 2000px. Items tape on in sequence, scrub 1. Lenis lerp 0.1.'],
+  ]},
+  B: {name: 'Quiet', spec: [
+    ['Page turn', 'View Transitions + CSS keyframes', 'Old page fades in 250ms. New sheet slides 6% in 550ms cubic-bezier(.2,.8,.2,1). Verso leads the leaf by 60ms.'],
+    ['Handwriting', 'CSS keyframes', 'clip-path wipe left to right, 1.2s steps(22), so it reads as being written.'],
+    ['Stamp', 'CSS keyframes', 'Fades in from 1.15× in 320ms cubic-bezier(.3,0,.2,1). No bounce.'],
+    ['Scroll', 'GSAP ScrollTrigger (no Lenis)', 'Native scroll, no pin. Each item rises 30px and fades in once at 85% of the viewport: 600ms power2.out.'],
+  ]},
+  C: {name: 'Cinematic', spec: [
+    ['Page turn', 'View Transitions on the whole book', 'The book dollies out (scale .82, slides 55%, 500ms ease-in), then the next spread dollies in (650ms expo-out, 350ms delay).'],
+    ['Handwriting', 'GSAP SplitText', 'Letters drop in one at a time, 30ms stagger, 400ms each, power2.out.'],
+    ['Stamp', 'GSAP', 'Drops from 120px up, spinning, 450ms back.out(2.2). The book shakes over 250ms.'],
+    ['Scroll', 'GSAP ScrollTrigger + Lenis', 'Pinned horizontal pan across three pages with scrub 1. Items parallax in via containerAnimation. Lenis lerp 0.08.'],
+  ]},
+};
+const keys = Object.keys(VARIANTS);
+const params = new URLSearchParams(location.search);
+const v = keys.includes(params.get('variant')) ? params.get('variant') : 'A';
+html.dataset.v = v;
+const rm = params.has('rm') ? params.get('rm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+html.classList.toggle('rm', rm);
+
+const PAGES = [
+  {id: 'home', label: 'Home', verso: `<div class="folio"><span>Ryan Teo</span><span>p. 1</span></div>
+      <h1>I build<br>interfaces<br>that move.</h1><p class="aside">and keep notes on everything else</p>
+      <p class="body">[Short intro: what I build, who for, and what I do when the laptop is shut.]</p>`,
+    leaf: `<div class="folio"><span>Log</span><span>p. 2</span></div>
+      <div class="photo" style="left:90px;top:80px;width:280px;height:220px;transform:rotate(3deg)"></div>
+      <div class="stamp">OPEN FOR<br>FREELANCE</div>`, paper: 'dot'},
+  {id: 'exp', label: 'Experience', verso: `<div class="folio"><span>Experience</span><span>p. 4</span></div>
+      <h2>Work log</h2><div class="row"><b>2022–now</b>Cognixus · frontend engineer</div><div class="row"><b>2019–22</b>[Role] · [Company]</div><div class="row"><b>2018</b>[Degree]</div>
+      <p class="aside">the full CV's in the back pocket</p>`,
+    leaf: `<div class="folio"><span>Experience</span><span>p. 5</span></div>
+      <div class="row" style="margin-top:60px"><b>shipped</b>[Thing I shipped]</div><div class="row"><b>shipped</b>[Another thing]</div>
+      <div class="stamp">SHIPPED</div>`, paper: 'ruled'},
+  {id: 'life', label: 'Life', verso: `<div class="folio"><span>Life</span><span>p. 8</span></div>
+      <div class="photo" style="left:60px;top:70px;width:250px;height:200px;transform:rotate(-4deg)"></div>
+      <p class="aside" style="margin-top:300px">Berlin, 42.2 km</p>`,
+    leaf: `<div class="folio"><span>Life</span><span>p. 9</span></div>
+      <div class="photo" style="left:150px;top:90px;width:240px;height:240px;transform:rotate(5deg)"></div>
+      <div class="stamp">DIVE LOG<br>✓ 24</div>`, paper: 'dot'},
+  {id: 'contact', label: 'Contact', verso: `<div class="folio"><span>Contact</span><span>p. 10</span></div>
+      <h2>Write me<br>a postcard</h2><p class="aside">say hi, I read every one</p>`,
+    leaf: `<div class="folio"><span>Postcard</span><span>p. 11</span></div>
+      <div class="postcard" style="margin-top:80px"><span>Name</span><span>Email</span><span>Message</span><span>&nbsp;</span></div>
+      <div class="stamp">STAMP<br>&amp; SEND</div>`, paper: 'ruled'},
+];
+let current = 0;
+const $ = s => document.querySelector(s);
+
+function render(i) {
+  const p = PAGES[i];
+  for (const side of ['verso', 'leaf']) {
+    const el = $('#' + side);
+    el.className = `page ${side} ${p.paper}`;
+    el.innerHTML = p[side];
+  }
+  $('#tabs').innerHTML = PAGES.map((pg, j) => `<button data-i="${j}" ${j === i ? 'aria-current="page"' : ''}>${pg.label}</button>`).join('');
+}
+
+// ---------- handwriting + stamp, per variant ----------
+function playHand(el) {
+  if (!el) return;
+  if (rm) return;
+  if (v === 'A') {
+    const text = el.textContent;
+    el.innerHTML = `<svg><text x="0" y="0.95em"></text></svg>`;
+    const t = el.querySelector('text'); t.textContent = text;
+    el.querySelector('svg').setAttribute('width', t.getBBox().width + 8);
+    gsap.timeline()
+      .fromTo(t, {strokeDasharray: 900, strokeDashoffset: 900, fillOpacity: 0}, {strokeDashoffset: 0, duration: 1.4, ease: 'power1.inOut'})
+      .to(t, {fillOpacity: 1, duration: .4}, '-=.4');
+  } else if (v === 'B') {
+    el.classList.remove('wipe'); void el.offsetWidth; el.classList.add('wipe');
+  } else {
+    const split = SplitText.create(el, {type: 'chars'});
+    gsap.from(split.chars, {opacity: 0, y: 8, rotate: -10, stagger: .03, duration: .4, ease: 'power2.out'});
+  }
+}
+function playStamp(el, page) {
+  if (!el) return;
+  if (rm) return;
+  if (v === 'A') {
+    gsap.timeline()
+      .fromTo(el, {opacity: 0, scale: 1.9, rotate: -14, y: -20, filter: 'blur(2px)'}, {opacity: .9, scale: .94, rotate: -9, y: 0, filter: 'blur(0px)', duration: .18, ease: 'power4.in'})
+      .add(() => gsap.fromTo(page, {y: 0}, {y: 2, duration: .06, yoyo: true, repeat: 1}))
+      .to(el, {scale: 1, opacity: .88, duration: .35, ease: 'elastic.out(1,.5)'});
+  } else if (v === 'B') {
+    el.classList.remove('press'); void el.offsetWidth; el.classList.add('press');
+  } else {
+    gsap.timeline()
+      .fromTo(el, {opacity: 0, y: -120, rotate: -40, scale: 1.3}, {opacity: .9, y: 0, rotate: -9, scale: 1, duration: .45, ease: 'back.out(2.2)'})
+      .fromTo('#spread', {x: 0}, {keyframes: {x: [-4, 3, -2, 0]}, duration: .25, ease: 'none'}, '-=.12');
+  }
+}
+function arrive() {
+  playHand(document.querySelector('.spread .aside'));
+  const st = document.querySelector('.spread .stamp');
+  gsap.delayedCall(v === 'B' ? .9 : 1.1, () => playStamp(st, st?.closest('.page')));
+}
+
+// ---------- page turn ----------
+async function go(i) {
+  if (i === current) return;
+  const back = i < current;
+  html.classList.toggle('back', back);
+  html.style.setProperty('--dir', back ? -1 : 1);
+  current = i;
+  if (!document.startViewTransition) { render(i); arrive(); return; }
+  const t = document.startViewTransition(() => render(i));
+  await t.finished;
+  arrive();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+
+// ---------- scroll choreography ----------
+let lenis;
+function setupScroll() {
+  const items = gsap.utils.toArray('#scrap .item');
+  if (rm) return;
+  if (v !== 'B') {
+    lenis = new Lenis({lerp: v === 'A' ? .1 : .08});
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  if (v === 'A') {
+    const tl = gsap.timeline({scrollTrigger: {trigger: '#scrap', start: 'top top', end: '+=2000', pin: '.scrap-pin', scrub: 1}});
+    items.forEach(it => tl.from(it, {opacity: 0, y: -60, scale: 1.12, rotate: gsap.utils.random(-14, 14), duration: 1, ease: 'power3.out'}, '>-0.4'));
+  } else if (v === 'B') {
+    items.forEach(it => gsap.from(it, {opacity: 0, y: 30, duration: .6, ease: 'power2.out', scrollTrigger: {trigger: it, start: 'top 85%', once: true}}));
+  } else {
+    const track = $('#track');
+    const pan = gsap.to(track, {x: () => -(track.scrollWidth - innerWidth), ease: 'none',
+      scrollTrigger: {trigger: '#scrap', start: 'top top', end: () => '+=' + (track.scrollWidth - innerWidth), pin: '.scrap-pin', scrub: 1, invalidateOnRefresh: true}});
+    items.forEach(it => gsap.from(it, {y: 90, opacity: 0, rotate: gsap.utils.random(-12, 12), ease: 'power2.out',
+      scrollTrigger: {containerAnimation: pan, trigger: it, start: 'left 95%', end: 'left 55%', scrub: true}}));
+  }
+}
+
+// ---------- prototype chrome ----------
+function setURL(next) { const p = new URLSearchParams(location.search); for (const k in next) p.set(k, next[k]); location.search = p; }
+function cycle(d) { setURL({variant: keys[(keys.indexOf(v) + d + keys.length) % keys.length]}); }
+$('#prev').onclick = () => cycle(-1); $('#next').onclick = () => cycle(1);
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1);
+});
+$('#vlabel').textContent = `${v} (${VARIANTS[v].name})${rm ? ' · reduced motion' : ''}`;
+$('#panel').innerHTML = `<h3>${v} · ${VARIANTS[v].name} <button class="min" id="min">hide</button></h3><dl>${
+  VARIANTS[v].spec.map(([what, tool, detail]) => `<dt>${what}${what === 'Handwriting' || what === 'Stamp' ? ` <button data-replay="${what}">replay</button>` : ''}</dt><dd><b style="color:#7fd1ff">${tool}</b><br>${detail}</dd>`).join('')
+}</dl><label><input type="checkbox" id="rm" ${rm ? 'checked' : ''}> reduced motion</label>`;
+$('#min').onclick = () => { const c = $('#panel').classList.toggle('closed'); $('#min').textContent = c ? 'show' : 'hide'; };
+$('#rm').onchange = e => setURL({rm: e.target.checked ? 1 : 0});
+$('#panel').addEventListener('click', e => {
+  const r = e.target.dataset.replay; if (!r) return;
+  if (r === 'Handwriting') { const a = document.querySelector('.spread .aside'); a.textContent = a.textContent; playHand(a); }
+  else { const st = document.querySelector('.spread .stamp'); playStamp(st, st.closest('.page')); }
+});
+
+render(0);
+document.fonts.ready.then(() => { arrive(); setupScroll(); });
+</script>
+</body>
+</html>
