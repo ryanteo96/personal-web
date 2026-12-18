@@ -2,7 +2,7 @@
 <!--
   PROTOTYPE, throwaway, never merge.
   Answers the map ticket "Define the paper notebook's motion language" (#9).
-  Three motion languages for the paper notebook, switchable via ?variant=A|B|C:
+  Motion languages for the paper notebook, switchable via ?variant=A|B|C|D (D, the default, is the chosen mix):
   A Physical (3D page flip), B Quiet (flat slide), C Cinematic (camera dolly).
   Each covers page turn (route change), handwriting draw-in, stamp press, and scroll choreography.
   Open the file in Chrome (View Transitions). Click the index tabs to turn pages; scroll for the scrapbook spread.
@@ -93,7 +93,7 @@ html[data-v=C] .scrap-track{margin:0}
 .curl .back{transform-origin:0 0;overflow:hidden}
 .curl .fresh .aside,.curl .fresh .stamp{visibility:hidden} /* they draw in after the page lands */
 .curl .back::after{content:"";position:absolute;inset:0;background:rgba(244,240,230,.18)}
-html[data-v=A]:not(.rm) .spread{touch-action:pan-y;cursor:grab}
+html.curlable .spread{touch-action:pan-y;cursor:grab}
 
 /* B Quiet: old fades, new sheet slides in flat */
 html[data-v=B]::view-transition-old(leaf),html[data-v=B]::view-transition-old(verso){animation:fadeOut .25s ease both}
@@ -121,7 +121,31 @@ html.rm::view-transition-old(*){animation:fadeOut .2s both!important;transform:n
 html.rm::view-transition-new(*){animation:fadeIn .2s both!important;transform:none!important}
 html.rm .aside,html.rm .stamp{animation:none!important}
 
-@media (max-width:760px){.spread{grid-template-columns:1fr;height:auto}.page{min-height:520px}.panel{display:none}}
+/* phone: one page per route, tabs along the top, scrapbook as a column */
+@media (max-width:760px){
+  .intro,.book-wrap,.scrap-head{padding-left:14px;padding-right:14px}
+  .book-wrap{display:flex;flex-direction:column}
+  .tabs{order:-1;position:static;flex-direction:row;gap:4px;padding-left:10px}
+  .tabs button{writing-mode:horizontal-tb;width:auto;padding:8px 10px;border-radius:6px 6px 0 0;box-shadow:none}
+  .spread{grid-template-columns:1fr;height:auto}
+  .verso{display:none}
+  .page{padding:26px 22px}
+  .leaf{border-radius:6px;box-shadow:none}
+  .half{position:relative;min-height:440px}
+  .half+.half{border-top:1px dashed #CBC3B2;padding-top:20px}
+  h1{margin-top:44px;font-size:46px}h2{margin-top:36px;font-size:34px}
+  .aside{font-size:28px}
+  .body{left:0;right:0;bottom:0}
+  .photo{left:10px!important;width:min(250px,calc(100% - 30px))!important;height:190px!important}
+  .stamp{right:4px;bottom:30px}
+  .row b{width:72px}
+  .scrap-pin{height:auto;display:block}
+  .scrap-track{flex-direction:column;height:auto;padding:0 14px;gap:14px}
+  .scrap-track .page{width:100%;height:auto;display:flex;flex-direction:column;align-items:flex-start;gap:22px;border-radius:6px!important}
+  .scrap .folio{align-self:stretch}
+  .scrap .item{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important}
+  .panel{display:none}
+}
 </style>
 </head>
 <body>
@@ -186,12 +210,23 @@ const VARIANTS = {
     ['Scroll', 'GSAP ScrollTrigger + Lenis', 'Pinned horizontal pan across three pages with scrub 1. Items parallax in via containerAnimation. Lenis lerp 0.08.'],
   ]},
 };
+VARIANTS.D = {name: 'Chosen', spec: [
+  ['Page turn', VARIANTS.A.spec[0][1], VARIANTS.A.spec[0][2] + ' Phone: one page; the sheet curls off to the left, its back is blank paper; tap or swipe from either edge; the corner starts at the bottom of the visible screen.'],
+  VARIANTS.B.spec[1],
+  VARIANTS.A.spec[2],
+  ['Scroll', VARIANTS.A.spec[3][1], VARIANTS.A.spec[3][2] + ' Phone: no pin; the pages stack and each page scrubs its own items in as it crosses the screen. Lenis leaves touch scrolling native.'],
+]};
 const keys = Object.keys(VARIANTS);
 const params = new URLSearchParams(location.search);
-const v = keys.includes(params.get('variant')) ? params.get('variant') : 'A';
+const v = keys.includes(params.get('variant')) ? params.get('variant') : 'D';
 html.dataset.v = v;
 const rm = params.has('rm') ? params.get('rm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches;
 html.classList.toggle('rm', rm);
+// which variant each motion comes from; D is the mix picked on the ticket
+const pick = v === 'D' ? {turn: 'A', hand: 'B', stamp: 'A', scroll: 'A'} : {turn: v, hand: v, stamp: v, scroll: v};
+html.classList.toggle('curlable', pick.turn === 'A' && !rm);
+const phone = matchMedia('(max-width:760px)').matches; // shortcut: read once, reload after resizing
+const face = (pg, side) => !phone ? pg[side] : side === 'leaf' ? `<div class="half">${pg.verso}</div><div class="half">${pg.leaf}</div>` : '';
 
 const PAGES = [
   {id: 'home', label: 'Home', verso: `<div class="folio"><span>Ryan Teo</span><span>p. 1</span></div>
@@ -226,7 +261,7 @@ function render(i) {
   for (const side of ['verso', 'leaf']) {
     const el = $('#' + side);
     el.className = `page ${side} ${p.paper}`;
-    el.innerHTML = p[side];
+    el.innerHTML = face(p, side);
   }
   $('#tabs').innerHTML = PAGES.map((pg, j) => `<button data-i="${j}" ${j === i ? 'aria-current="page"' : ''}>${pg.label}</button>`).join('');
 }
@@ -235,7 +270,7 @@ function render(i) {
 function playHand(el) {
   if (!el) return;
   if (rm) return;
-  if (v === 'A') {
+  if (pick.hand === 'A') {
     const text = el.textContent;
     el.innerHTML = `<svg><text x="0" y="0.95em"></text></svg>`;
     const t = el.querySelector('text'); t.textContent = text;
@@ -243,7 +278,7 @@ function playHand(el) {
     gsap.timeline()
       .fromTo(t, {strokeDasharray: 900, strokeDashoffset: 900, fillOpacity: 0}, {strokeDashoffset: 0, duration: 1.4, ease: 'power1.inOut'})
       .to(t, {fillOpacity: 1, duration: .4}, '-=.4');
-  } else if (v === 'B') {
+  } else if (pick.hand === 'B') {
     el.classList.remove('wipe'); void el.offsetWidth; el.classList.add('wipe');
   } else {
     const split = SplitText.create(el, {type: 'chars'});
@@ -253,12 +288,12 @@ function playHand(el) {
 function playStamp(el, page) {
   if (!el) return;
   if (rm) return;
-  if (v === 'A') {
+  if (pick.stamp === 'A') {
     gsap.timeline()
       .fromTo(el, {opacity: 0, scale: 1.9, rotate: -14, y: -20, filter: 'blur(2px)'}, {opacity: .9, scale: .94, rotate: -9, y: 0, filter: 'blur(0px)', duration: .18, ease: 'power4.in'})
       .add(() => gsap.fromTo(page, {y: 0}, {y: 2, duration: .06, yoyo: true, repeat: 1}))
       .to(el, {scale: 1, opacity: .88, duration: .35, ease: 'elastic.out(1,.5)'});
-  } else if (v === 'B') {
+  } else if (pick.stamp === 'B') {
     el.classList.remove('press'); void el.offsetWidth; el.classList.add('press');
   } else {
     gsap.timeline()
@@ -269,7 +304,7 @@ function playStamp(el, page) {
 function arrive() {
   playHand(document.querySelector('.spread .aside'));
   const st = document.querySelector('.spread .stamp');
-  gsap.delayedCall(v === 'B' ? .9 : 1.1, () => playStamp(st, st?.closest('.page')));
+  gsap.delayedCall(pick.hand === 'B' ? .9 : 1.1, () => playStamp(st, st?.closest('.page')));
 }
 
 // ---------- A: page curl ----------
@@ -299,13 +334,14 @@ function startCurl(i, cy) {
     el.innerHTML = html; return el;
   };
   const ov = document.createElement('div'); ov.className = 'curl';
-  const under = sheet(nw[fwd ? 'leaf' : 'verso'], fwd ? 'leaf' : 'verso', nw.paper, x0);
+  if (phone) Object.assign(ov.style, {left: -W + 'px', width: 2 * W + 'px', right: 'auto'}); // the verso side sits off-screen
+  const under = sheet(face(nw, fwd ? 'leaf' : 'verso'), fwd ? 'leaf' : 'verso', nw.paper, x0);
   const shadowWrap = document.createElement('div'); shadowWrap.className = 'fill';
   shadowWrap.innerHTML = `<div class="strip" style="width:90px;background:linear-gradient(to right,rgba(0,0,0,.38),rgba(0,0,0,0))"></div>`;
-  const front = sheet(o[fwd ? 'leaf' : 'verso'], fwd ? 'leaf' : 'verso', o.paper, x0);
+  const front = sheet(face(o, fwd ? 'leaf' : 'verso'), fwd ? 'leaf' : 'verso', o.paper, x0);
   const backWrap = document.createElement('div'); backWrap.className = 'fill';
   backWrap.style.filter = 'drop-shadow(0 0 14px rgba(0,0,0,.28))';
-  const back = sheet(nw[fwd ? 'verso' : 'leaf'], fwd ? 'verso' : 'leaf', nw.paper, 0); back.classList.add('back');
+  const back = sheet(face(nw, fwd ? 'verso' : 'leaf'), fwd ? 'verso' : 'leaf', nw.paper, 0); back.classList.add('back');
   back.insertAdjacentHTML('beforeend', `<div class="strip" style="z-index:2;width:${W}px;background:linear-gradient(to right,rgba(60,45,20,.3) 0,rgba(255,255,255,.55) 14px,rgba(255,255,255,0) 90px,rgba(60,45,20,.14) 100%)"></div>`);
   backWrap.append(back);
   ov.append(under, shadowWrap, front, backWrap);
@@ -346,28 +382,37 @@ function startCurl(i, cy) {
       }
       return P;
     },
-    end(done) { if (done) { current = i; render(i); } ov.remove(); turning = null; if (done) arrive(); }};
+    end(done) {
+      if (done) { current = i; render(i); }
+      ov.remove(); turning = null;
+      if (!done) return;
+      const top = $('#spread').getBoundingClientRect().top;
+      if (top < 0) lenis ? lenis.scrollTo(scrollY + top - 60, {immediate: true}) : scrollTo(0, scrollY + top - 60); // a new route starts at its top
+      arrive();
+    }};
 }
 function curlTo(i) {
-  const t = turning = startCurl(i), st = {th: 0};
+  // start the corner at the bottom of what's on screen, so a long phone page still shows the curl
+  const t = turning = startCurl(i, Math.min($('#leaf').offsetHeight, innerHeight - $('#spread').getBoundingClientRect().top - 24)), st = {th: 0};
   gsap.to(st, {th: Math.PI, duration: .7, ease: 'power2.inOut',
     onUpdate: () => t.update(t.clamp([t.pivot[0] + t.s * t.W * Math.cos(st.th), t.C[1] - .08 * t.W * Math.sin(st.th)])),
     onComplete: () => t.end(true)});
 }
 // drag the outer edge of either page to turn by hand
 $('#spread').addEventListener('pointerdown', e => {
-  if (v !== 'A' || rm || turning) return;
+  if (pick.turn !== 'A' || rm || turning) return;
   const r = $('#spread').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const i = x > r.width - 90 ? current + 1 : x < 90 ? current - 1 : -1;
+  const edge = phone ? 56 : 90, i = x > r.width - edge ? current + 1 : x < edge ? current - 1 : -1;
   if (i < 0 || i >= PAGES.length) return;
   const t = turning = startCurl(i, y);
   const sp = $('#spread'); sp.setPointerCapture(e.pointerId);
-  const pos = ev => t.clamp([ev.clientX - r.left, ev.clientY - r.top]);
-  let P = pos(e); t.update(P);
-  const move = ev => { P = pos(ev); t.update(P); };
+  const ox = phone ? t.W : 0, pos = ev => t.clamp([ev.clientX - r.left + ox, ev.clientY - r.top]);
+  let P = pos(e), moved = false; t.update(P);
+  const move = ev => { moved ||= Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 6; P = pos(ev); t.update(P); };
   sp.addEventListener('pointermove', move);
   sp.addEventListener('pointerup', () => {
     sp.removeEventListener('pointermove', move);
+    if (!moved) { t.end(false); return curlTo(i); } // a tap on the edge turns the page, like an e-reader
     const done = (P[0] - t.pivot[0]) * t.s < 0, to = done ? [t.pivot[0] - t.s * t.W, t.C[1]] : t.C, st = {x: P[0], y: P[1]};
     gsap.to(st, {x: to[0], y: to[1], duration: .35, ease: 'power2.out', onUpdate: () => t.update(t.clamp([st.x, st.y])), onComplete: () => t.end(done)});
   }, {once: true});
@@ -376,7 +421,7 @@ $('#spread').addEventListener('pointerdown', e => {
 // ---------- page turn ----------
 async function go(i) {
   if (i === current || turning) return;
-  if (v === 'A' && !rm) return curlTo(i);
+  if (pick.turn === 'A' && !rm) return curlTo(i);
   const back = i < current;
   html.classList.toggle('back', back);
   html.style.setProperty('--dir', back ? -1 : 1);
@@ -393,16 +438,21 @@ let lenis;
 function setupScroll() {
   const items = gsap.utils.toArray('#scrap .item');
   if (rm) return;
-  if (v !== 'B') {
-    lenis = new Lenis({lerp: v === 'A' ? .1 : .08});
+  if (pick.scroll !== 'B') {
+    lenis = new Lenis({lerp: pick.scroll === 'A' ? .1 : .08});
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(t => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-  if (v === 'A') {
+  if (pick.scroll === 'A' && phone) {
+    gsap.utils.toArray('#scrap .page').forEach(pg => {
+      const tl = gsap.timeline({scrollTrigger: {trigger: pg, start: 'top 80%', end: 'center 45%', scrub: 1}});
+      pg.querySelectorAll('.item').forEach(it => tl.from(it, {opacity: 0, y: -40, scale: 1.12, rotate: gsap.utils.random(-14, 14), duration: 1, ease: 'power3.out'}, '>-0.4'));
+    });
+  } else if (pick.scroll === 'A') {
     const tl = gsap.timeline({scrollTrigger: {trigger: '#scrap', start: 'top top', end: '+=2000', pin: '.scrap-pin', scrub: 1}});
     items.forEach(it => tl.from(it, {opacity: 0, y: -60, scale: 1.12, rotate: gsap.utils.random(-14, 14), duration: 1, ease: 'power3.out'}, '>-0.4'));
-  } else if (v === 'B') {
+  } else if (pick.scroll === 'B') {
     items.forEach(it => gsap.from(it, {opacity: 0, y: 30, duration: .6, ease: 'power2.out', scrollTrigger: {trigger: it, start: 'top 85%', once: true}}));
   } else {
     const track = $('#track');
