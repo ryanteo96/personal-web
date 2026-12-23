@@ -4,6 +4,7 @@
   Answers the map ticket "Define the paper notebook's motion language" (#9).
   Motion languages for the paper notebook, switchable via ?variant=A|B|C|D (D, the default, is the chosen mix):
   A Physical (3D page flip), B Quiet (flat slide), C Cinematic (camera dolly).
+  ?look=before|after (after is the default, L toggles) compares the plain pages with the lit, fuller Home and Experience spreads.
   Each covers page turn (route change), handwriting draw-in, stamp press, and scroll choreography.
   Open the file in Chrome (View Transitions). Click the index tabs to turn pages; scroll for the scrapbook spread.
 -->
@@ -82,6 +83,8 @@ html[data-v=C] .scrap-track{margin:0}
 .panel.closed dl,.panel.closed label{display:none}
 .switcher{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;background:#111;color:#fff;border-radius:999px;padding:8px 14px;font:13px 'JetBrains Mono',monospace;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .switcher button{all:unset;cursor:pointer;padding:0 6px;font-size:16px}
+.switcher button:focus-visible{outline:2px solid #ffcf6b}
+.switcher #look{border-left:1px solid #555;padding-left:14px;font-size:13px;color:#ffcf6b}
 
 /* ---------- page turn: View Transitions ---------- */
 ::view-transition-old(root),::view-transition-new(root){animation:none}
@@ -155,6 +158,94 @@ html.rm .aside,html.rm .stamp{animation:none!important}
   .scrap .item{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important}
   .panel{display:none}
 }
+/* ---------- look=after: light, material and fuller Home + Experience spreads ----------
+   One light, top left: every shadow falls right and down. Pages marked .new sit on a fixed baseline (dot 24px, ruled 32px). */
+html[data-look=after]{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .14 .5 0 0 0 -.19'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='500'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .04 0 0 0 0 .02 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='1000' height='500' filter='url(%23w)'/%3E%3C/svg%3E")}
+html[data-look=after] body{background:radial-gradient(1300px 900px at 12% 0,rgba(255,214,150,.2),transparent) no-repeat,var(--wood),#38312A}
+html[data-look=after] .book-wrap{--tabw:44px;--tuck:14px;padding-top:36px}
+html[data-look=after] .book-wrap::before{content:"";position:absolute;inset:26px calc(var(--pad) - 12px) 70px;border-radius:10px;background:var(--grain),linear-gradient(120deg,#B98F5F,#94693D);box-shadow:inset 1px 1px 0 rgba(255,235,200,.45),6px 10px 18px rgba(0,0,0,.45),22px 40px 70px rgba(0,0,0,.5)}
+html[data-look=after] .spread{height:672px;box-shadow:2px 1px 0 #DDD4BF,3px 2px 0 #F1EBDC,5px 3px 0 #D3C9B2,6px 4px 0 #EEE7D6,-2px 1px 0 #E4DCC9,-3px 2px 0 #F1EBDC,9px 8px 12px rgba(40,25,5,.45)}
+html[data-look=after] .verso{--sheen:linear-gradient(100deg,rgba(255,253,244,.75),rgba(255,253,244,0) 55%,rgba(70,50,20,.07) 88%,rgba(70,50,20,.2))}
+html[data-look=after] .leaf{--sheen:linear-gradient(95deg,rgba(70,50,20,.26),rgba(70,50,20,.07) 7%,rgba(255,253,244,.6) 20%,rgba(255,253,244,0) 55%,rgba(70,50,20,.05))}
+html[data-look=after] .dot{background-image:var(--grain),var(--sheen),radial-gradient(#C6BDA9 1px,transparent 1.4px);background-size:256px,100% 100%,24px 24px;background-position:0 0,0 0,0 6px}
+html[data-look=after] .ruled{background-image:var(--grain),var(--sheen),linear-gradient(transparent 31px,#BFCBE2 31px);background-size:256px,100% 100%,100% 32px}
+html[data-look=after] .photo{box-shadow:1px 1px 2px rgba(40,25,5,.3),7px 11px 20px rgba(40,25,5,.3)}
+html[data-look=after] .photo::before{box-shadow:1px 2px 3px rgba(40,25,5,.18)}
+
+.new .stamp{background:none;z-index:3}
+/* Home */
+.new.dot{padding:48px}
+.new.dot h1{margin-top:72px;font-size:98px;line-height:96px;letter-spacing:-.045em}
+.new.dot .aside{margin-top:20px;font-size:38px}
+.new.dot .body{left:48px;right:72px;bottom:48px;font-size:18px;line-height:24px}
+.clear{display:block;background:rgba(240,235,224,.7);box-shadow:0 0 14px 10px rgba(240,235,224,.7)} /* no dots behind reading text */
+.snaps{position:relative;height:344px;margin-top:4px}
+.new .snaps .photo{border:12px solid #FCFAF4;border-bottom-width:52px}
+.new .snaps .main{left:104px;top:0;width:324px;height:348px;transform:rotate(2.5deg);background:radial-gradient(60px 60px at 70% 34%,#FFE9BE 45%,rgba(255,225,170,0)),linear-gradient(#D9A27B 0,#E9C39A 46%,#5F8389 46.5%,#2F5059)}
+.new .snaps .side{left:372px;top:116px;width:250px;height:210px;transform:rotate(-7deg);background:linear-gradient(#A9BFC2 0,#CBD3CB 52%,#7E8C6C 52.5%,#4E5D45)}
+.new .snaps .side::before{display:none}
+.snaps .photo small{position:absolute;left:10px;top:8px;font:11px 'JetBrains Mono',monospace;color:#1C1B18;opacity:.75}
+.new .snaps .side small{left:68px}
+.snaps .cap{position:absolute;right:6px;bottom:-44px;font:500 25px/36px 'Caveat',cursive;color:var(--pencil);white-space:nowrap}
+.new .snaps .stamp{left:6px;right:auto;bottom:-28px;font-size:18px;padding:12px 16px}
+.slip{position:absolute;left:36px;right:44px;bottom:32px;padding:10px 20px 14px;background:var(--grain),#FCFAF3;box-shadow:1px 1px 2px rgba(40,25,5,.28),4px 7px 14px rgba(40,25,5,.18);transform:rotate(-.6deg)}
+.slip div{display:flex;align-items:baseline;height:38px;border-bottom:1px solid #B5AD9B}
+.slip b{width:112px;font:500 11px/38px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#5E5A50}
+.slip span{font:500 26px/38px 'Caveat',cursive;color:var(--pencil)}
+/* Experience: every line box is 32px (or 64) tall, nudged so its baseline rests on the rule */
+.new.ruled{padding:32px 44px 32px 48px}
+.new.ruled.verso{padding-left:0;background-image:linear-gradient(90deg,transparent 131px,rgba(200,67,43,.45) 131px,rgba(200,67,43,.45) 132px,transparent 132px),var(--grain),var(--sheen),linear-gradient(transparent 31px,#BFCBE2 31px);background-size:100% 100%,256px,100% 100%,100% 32px}
+.new.ruled.verso .folio,.new.ruled.verso h2,.new.ruled.verso .aside{margin-left:152px}
+.new.ruled .folio{height:32px;line-height:32px}
+.new.ruled h2{margin-top:32px;margin-bottom:32px;height:64px;font-size:60px;line-height:64px;position:relative;top:8px}
+.entry{display:grid;grid-template-columns:112px 1fr;column-gap:40px;margin-bottom:32px}
+.entry>*{height:32px;line-height:32px;position:relative;white-space:nowrap}
+.entry time,.field b{font:500 13px/32px 'JetBrains Mono',monospace;color:#5E5A50;top:8px}
+.entry time{text-align:right}
+.entry strong{font-size:21px;font-weight:700;letter-spacing:-.01em;top:5px}
+.entry p{grid-column:2;margin:0;font-size:17px;color:#3D3A33;top:7px}
+.new.ruled .aside{margin-top:0;height:32px;line-height:32px;font-size:32px;transform:none;position:relative;top:3px}
+.field{display:flex;height:32px;font-size:17px;line-height:32px}
+.field b{width:104px;position:relative}.field span{position:relative;top:7px}
+.fields{margin-top:32px}
+.new.ruled .stamp{right:48px;bottom:auto;top:142px;font-size:20px;padding:12px 18px}
+.pocket{position:absolute;right:0;bottom:0;width:410px;height:330px}
+.pocket .cv{position:absolute;left:52px;top:0;width:280px;height:260px;padding:22px 24px;background:var(--grain),#FEFDF9;box-shadow:1px 1px 2px rgba(40,25,5,.3),6px 8px 18px rgba(40,25,5,.28);transform:rotate(-3deg)}
+.pocket .cv strong{display:block;font-size:24px;line-height:28px;font-weight:800;letter-spacing:-.02em}
+.pocket .cv small{display:block;margin-top:4px;font:12px 'JetBrains Mono',monospace;color:#5E5A50}
+.pocket .cv i{display:block;margin-top:16px;height:44px;background:repeating-linear-gradient(#CFC8B8 0 2px,transparent 2px 10px)}
+.pocket .card{position:absolute;inset:148px 0 0 0;display:flex;align-items:center;justify-content:center;background:var(--grain),linear-gradient(120deg,#C49B69,#A2774A);clip-path:polygon(0 0,34% 0,40% 20px,60% 20px,66% 0,100% 0,100% 100%,0 100%);font:500 13px 'JetBrains Mono',monospace;color:#2A1D0C}
+.pocket .lip{position:absolute;inset:148px 0 0 0;filter:drop-shadow(-1px -2px 4px rgba(40,25,5,.35))}
+.pocket .lip .card{inset:0}
+@media (max-width:760px){
+  html[data-look=after] .book-wrap{--pad:36px;--tabw:38px;--tuck:12px}
+  html[data-look=after] .book-wrap::before{inset:28px 28px 72px 6px}
+  html[data-look=after] .spread{height:auto}
+  .new .half,.new .half+.half{min-height:0}
+  .new.dot{padding:26px 22px}
+  .new.dot h1{margin-top:46px;font-size:58px;line-height:56px}
+  .new.dot .aside{margin-top:12px;font-size:24px}
+  .new.dot .body{position:static;margin-top:36px;font-size:17px}
+  .snaps{height:330px;margin-top:44px}
+  .new .snaps .main{left:6px!important;width:238px!important;height:290px!important}
+  .new .snaps .side{left:170px!important;top:70px;width:200px!important;height:180px!important}
+  .new .snaps .side small{left:73px}
+  .snaps .cap{right:44px;font-size:22px}
+  .new .snaps .stamp{left:auto;right:-6px;bottom:-12px;font-size:15px;padding:9px 12px}
+  .slip{position:relative;left:auto;right:auto;bottom:auto;margin:20px -8px 24px;padding:6px 14px 12px}
+  .slip b{width:88px}.slip span{font-size:23px}
+  .new.ruled{padding:32px 22px 0}
+  .new.ruled h2{font-size:48px;top:12px}
+  .entry{display:block}.entry time{display:block;text-align:left}
+  .entry strong{display:block;font-size:18px}
+  .new.ruled .half+.half{margin-top:32px}
+  .new.ruled .aside{font-size:24px;top:5px}
+  .new.ruled .stamp{top:144px;right:0;font-size:15px}
+  .pocket{position:relative;width:auto;height:320px;margin:96px -22px 0}
+  .pocket .cv{left:26px;width:240px}
+}
 </style>
 </head>
 <body>
@@ -193,8 +284,8 @@ html.rm .aside,html.rm .stamp{animation:none!important}
 </section>
 <div class="end"></div>
 
-<aside class="panel" id="panel"></aside>
-<div class="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+<aside class="panel closed" id="panel"></aside>
+<div class="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button><button id="look"></button></div>
 
 <script>
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -240,7 +331,7 @@ const onePage = pg => `<div class="half">${pg.verso}</div><div class="half">${pg
 const face = (pg, side) => !phone ? pg[side] : side === 'leaf' ? onePage(pg) : '';
 const bleed = pg => `<div style="position:absolute;inset:0;padding:inherit;transform:scaleX(-1);opacity:.09">${onePage(pg)}</div>`;
 
-const PAGES = [
+const BEFORE = [
   {id: 'home', label: 'Home', verso: `<div class="folio"><span>Ryan Teo</span><span>p. 1</span></div>
       <h1>I build<br>interfaces<br>that move.</h1><p class="aside">and keep notes on everything else</p>
       <p class="body">[Short intro: what I build, who for, and what I do when the laptop is shut.]</p>`,
@@ -265,6 +356,33 @@ const PAGES = [
       <div class="postcard" style="margin-top:80px"><span>Name</span><span>Email</span><span>Message</span><span>&nbsp;</span></div>
       <div class="stamp">STAMP<br>&amp; SEND</div>`, paper: 'ruled'},
 ];
+// look=after: same routes, with Home and Experience recomposed; Life and Contact only get the new light and paper
+const AFTER = [
+  {...BEFORE[0], paper: 'dot new', verso: `<div class="folio"><span>Ryan Teo</span><span>p. 1</span></div>
+      <h1>I build<br>interfaces<br>that move.</h1><p class="aside">and keep notes on everything else</p>
+      <p class="body"><span class="clear">[Short intro: what I build, who for, and what I do when the laptop is shut.]</span></p>`,
+    leaf: `<div class="folio"><span>Log</span><span>p. 2</span></div>
+      <div class="snaps"><div class="photo side"><small>[travel]</small></div>
+        <div class="photo main"><small>[portrait]</small><span class="cap">me, somewhere good</span></div>
+        <div class="stamp">OPEN FOR<br>FREELANCE</div></div>
+      <div class="slip"><div><b>Currently</b><span>[role] at [company]</span></div><div><b>Based in</b><span>Malaysia, GMT+8</span></div>
+        <div><b>Ran</b><span>Berlin, 42.2 km</span></div><div><b>Reading</b><span>[book title]</span></div></div>`},
+  {...BEFORE[1], paper: 'ruled new', verso: `<div class="folio"><span>Experience</span><span>p. 4</span></div>
+      <h2>Work log</h2>
+      <div class="entry"><time>2022–now</time><strong>Cognixus · frontend engineer</strong><p>[One line on what I do there]</p></div>
+      <div class="entry"><time>2019–22</time><strong>[Role] · [Company]</strong><p>[One line on the impact]</p></div>
+      <div class="entry"><time>2018</time><strong>[Degree]</strong><p>[University]</p></div>
+      <p class="aside">the full CV's in the back pocket</p>`,
+    leaf: `<div class="folio"><span>Experience</span><span>p. 5</span></div>
+      <div class="fields"><div class="field"><b>shipped</b><span>[Thing I shipped]</span></div><div class="field"><b>shipped</b><span>[Another thing]</span></div></div>
+      <div class="fields"><div class="field"><b>tools</b><span>Django · Vue · React</span></div></div>
+      <div class="stamp">SHIPPED</div>
+      <div class="pocket"><div class="cv"><strong>Ryan Teo, CV</strong><small>PDF · [size]</small><i></i></div><div class="lip"><div class="card">take my CV</div></div></div>`},
+  ...BEFORE.slice(2),
+];
+let look = params.get('look') === 'before' ? 'before' : 'after';
+let PAGES = look === 'before' ? BEFORE : AFTER;
+html.dataset.look = look;
 let current = 0;
 const $ = s => document.querySelector(s);
 
@@ -480,12 +598,22 @@ function setupScroll() {
 function setURL(next) { const p = new URLSearchParams(location.search); for (const k in next) p.set(k, next[k]); location.search = p; }
 function cycle(d) { setURL({variant: keys[(keys.indexOf(v) + d + keys.length) % keys.length]}); }
 $('#prev').onclick = () => cycle(-1); $('#next').onclick = () => cycle(1);
+const lookLabel = () => $('#look').textContent = `Look: ${look} (L)`;
+function toggleLook() {
+  if (turning) return;
+  look = look === 'after' ? 'before' : 'after';
+  PAGES = look === 'before' ? BEFORE : AFTER;
+  html.dataset.look = look; lookLabel(); render(current); ScrollTrigger.refresh();
+  const p = new URLSearchParams(location.search); p.set('look', look); history.replaceState(null, '', '?' + p);
+}
+$('#look').onclick = toggleLook; lookLabel();
 addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,[contenteditable]')) return;
   if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1);
+  if (e.key.toLowerCase() === 'l' && !e.metaKey && !e.ctrlKey) toggleLook();
 });
 $('#vlabel').textContent = `${v} (${VARIANTS[v].name})${rm ? ' · reduced motion' : ''}`;
-$('#panel').innerHTML = `<h3>${v} · ${VARIANTS[v].name} <button class="min" id="min">hide</button></h3><dl>${
+$('#panel').innerHTML = `<h3>${v} · ${VARIANTS[v].name} <button class="min" id="min">show</button></h3><dl>${
   VARIANTS[v].spec.map(([what, tool, detail]) => `<dt>${what}${what === 'Handwriting' || what === 'Stamp' ? ` <button data-replay="${what}">replay</button>` : ''}</dt><dd><b style="color:#7fd1ff">${tool}</b><br>${detail}</dd>`).join('')
 }</dl><label><input type="checkbox" id="rm" ${rm ? 'checked' : ''}> reduced motion</label>`;
 $('#min').onclick = () => { const c = $('#panel').classList.toggle('closed'); $('#min').textContent = c ? 'show' : 'hide'; };
