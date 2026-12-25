@@ -1,0 +1,62 @@
+import { globSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Request } from '@playwright/test';
+
+const KB = 1024;
+
+// Every built page is checked, so a new page needs no change here.
+const paths = globSync('**/*.html', { cwd: 'dist' }).map(
+  (file) => '/' + file.replace(/(^|\/)index\.html$/, '$1'),
+);
+if (!paths.includes('/')) throw new Error('No home page in dist/. Run `npm run build` first.');
+
+for (const path of paths) {
+  test(`${path} passes axe`, async ({ page }) => {
+    await page.goto(path);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(violations).toEqual([]);
+  });
+
+  // The limits Lighthouse CI can't assert. The rest are in lighthouserc.json.
+  test(`${path} meets the image, script and font limits`, async ({ page, baseURL }) => {
+    const images: Request[] = [];
+    const fonts: string[] = [];
+    page.on('requestfinished', (request) => {
+      if (request.resourceType() === 'image') images.push(request);
+      if (request.resourceType() === 'font') fonts.push(request.url());
+    });
+
+    await page.goto(path);
+    // Scroll to the end so lazy images load too.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+        scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    });
+    await page.waitForLoadState('networkidle');
+
+    const sizes = await Promise.all(
+      images.map(async (request) => ({
+        url: request.url(),
+        size: (await request.sizes()).responseBodySize,
+      })),
+    );
+    expect(sizes.filter(({ size }) => size > 200 * KB), 'images over 200 KB').toEqual([]);
+    const total = sizes.reduce((sum, { size }) => sum + size, 0);
+    expect(total, 'all images').toBeLessThanOrEqual((path.startsWith('/life') ? 1024 : 400) * KB);
+
+    const blocking = await page
+      .locator('script[src]:not([async], [defer], [type="module"])')
+      .evaluateAll((scripts) => scripts.map((script) => script.getAttribute('src')));
+    expect(blocking, 'render-blocking scripts').toEqual([]);
+
+    expect(fonts.filter((url) => !url.startsWith(baseURL!)), 'fonts not self-hosted').toEqual([]);
+    const preloaded = await page
+      .locator('link[rel="preload"][as="font"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    expect(preloaded.filter((href) => !/inter-?tight/i.test(href)), 'preloaded fonts').toEqual([]);
+  });
+}
