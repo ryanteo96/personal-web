@@ -4,7 +4,6 @@ import Photo from '../components/Photo.astro';
 import RunTable from '../components/RunTable.astro';
 import { day } from '../date';
 import Notebook from '../layouts/Notebook.astro';
-import '../styles/life.css';
 
 const data = <T,>(entries: { data: T }[]) => entries.map((entry) => entry.data);
 // Dates are YYYY[-MM[-DD]], so they sort as text.
@@ -23,7 +22,7 @@ const alone = [photos, passport, dives, watching, books].every((entries) => !ent
 ---
 
 <Notebook title="Life" description="Ryan Teo away from work: running, travel, diving, films and books." verso="ruled" leaf={alone ? 'ruled' : 'dot'}>
-  <Fragment slot="verso">
+  <div slot="verso" class="life">
     <h1>Life</h1>
     {
       runs.length > 0 && (
@@ -50,68 +49,70 @@ const alone = [photos, passport, dives, watching, books].every((entries) => !ent
         </section>
       )
     }
-  </Fragment>
+  </div>
 
-  {alone && <RunTable runs={log} />}
-  {
-    passport.length > 0 && (
-      <section aria-labelledby="passport">
-        <h2 id="passport">Passport</h2>
-        <ul class="passport">
-          {passport.map((p) => (
-            <li>
-              <strong>{p.country}</strong> <span>{p.city}</span> <time datetime={p.date}>{day(p.date)}</time>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-  {
-    dives.length > 0 && (
-      <section class="insert ruled" aria-labelledby="dive-log">
-        <h2 id="dive-log">Dive log</h2>
-        <table>
-          <thead>
-            <tr><th scope="col">Site</th><th scope="col">Max depth</th><th scope="col">Date</th></tr>
-          </thead>
-          <tbody>
-            {dives.map((dive) => (
-              <tr><td>{dive.site}</td><td>{dive.depth} m</td><td>{day(dive.date)}</td></tr>
+  <div class="life">
+    {alone && <RunTable runs={log} />}
+    {
+      passport.length > 0 && (
+        <section aria-labelledby="passport">
+          <h2 id="passport">Passport</h2>
+          <ul class="passport">
+            {passport.map((p) => (
+              <li>
+                <strong>{p.country}</strong> <span>{p.city}</span> <time datetime={p.date}>{day(p.date)}</time>
+              </li>
             ))}
-          </tbody>
-        </table>
-        {divePhoto?.photo && <Photo src={divePhoto.photo} alt={divePhoto.alt!} />}
-      </section>
-    )
-  }
-  {
-    watching.length > 0 && (
-      <section aria-labelledby="now-showing">
-        <h2 id="now-showing">Now showing</h2>
-        <ul class="tickets">
-          {watching.map((show) => (
-            <li><span>{show.kind === 'film' ? 'Film' : 'TV series'}</span> <strong>{show.title}</strong></li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-  {
-    books.length > 0 && (
-      <section class="insert ruled" aria-labelledby="reading-log">
-        <h2 id="reading-log">Reading log</h2>
-        <table>
-          <thead>
-            <tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col">Rating</th></tr>
-          </thead>
-          <tbody>
-            {books.map((book) => (
-              <tr><td>{book.title}</td><td>{book.author}</td><td>{book.rating}/5</td></tr>
+          </ul>
+        </section>
+      )
+    }
+    {
+      dives.length > 0 && (
+        <section class="insert ruled" aria-labelledby="dive-log">
+          <h2 id="dive-log">Dive log</h2>
+          <table>
+            <thead>
+              <tr><th scope="col">Site</th><th scope="col">Max depth</th><th scope="col">Date</th></tr>
+            </thead>
+            <tbody>
+              {dives.map((dive) => (
+                <tr><td>{dive.site}</td><td>{dive.depth} m</td><td>{day(dive.date)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {divePhoto?.photo && <Photo src={divePhoto.photo} alt={divePhoto.alt!} />}
+        </section>
+      )
+    }
+    {
+      watching.length > 0 && (
+        <section aria-labelledby="now-showing">
+          <h2 id="now-showing">Now showing</h2>
+          <ul class="tickets">
+            {watching.map((show) => (
+              <li><span>{show.kind === 'film' ? 'Film' : 'TV series'}</span> <strong>{show.title}</strong></li>
             ))}
-          </tbody>
-        </table>
-      </section>
-    )
-  }
+          </ul>
+        </section>
+      )
+    }
+    {
+      books.length > 0 && (
+        <section class="insert ruled" aria-labelledby="reading-log">
+          <h2 id="reading-log">Reading log</h2>
+          <table>
+            <thead>
+              <tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col">Rating</th></tr>
+            </thead>
+            <tbody>
+              {books.map((book) => (
+                <tr><td>{book.title}</td><td>{book.author}</td><td>{book.rating}/5</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )
+    }
+  </div>
 </Notebook>

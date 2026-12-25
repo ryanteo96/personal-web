@@ -14,6 +14,12 @@ test('no section or photo on Life is empty', async ({ page }) => {
   expect(empty).toEqual([]);
 });
 
+test('the turning sheet draws Life with its styles', async ({ page }) => {
+  await page.goto('/contact/');
+  await page.getByRole('link', { name: 'Life' }).click();
+  await expect(page.locator('.curl .life h2').first()).toHaveCSS('text-transform', 'uppercase');
+});
+
 // Test data from tests/fixtures/life, in a second build that is never deployed.
 test.describe('with every section filled', () => {
   test.use({ baseURL: filled });
