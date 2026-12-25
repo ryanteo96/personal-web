@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type Page } from '@playwright/test';
-import { contact, type Env } from '../src/contact';
+import { contact, daily, type Env } from '../src/contact';
 import { linkedin } from '../src/site';
 
 const valid = {
@@ -11,32 +13,64 @@ const valid = {
   'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
 };
 
-/** Runs the endpoint's code with a stand-in database and Turnstile. */
+/** D1 stood in for by SQLite in memory, made by the same migration. */
+function database() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync('migrations/0001_messages.sql', 'utf8'));
+  const statement = (sql: string, values: (string | number)[] = []) => ({
+    bind: (...bound: (string | number)[]) => statement(sql, bound),
+    run: async () => db.prepare(sql).run(...values),
+    first: async <T>() => (db.prepare(sql).get(...values) ?? null) as T | null,
+    all: async <T>() => ({ results: db.prepare(sql).all(...values) as T[] }),
+  });
+  return {
+    DB: { prepare: (sql: string) => statement(sql) },
+    rows: (columns = 'name, email, about, message') =>
+      db.prepare(`SELECT ${columns} FROM messages ORDER BY id`).all().map((row) => Object.values(row)),
+    add: (name: string, age: string, emailed: number) =>
+      db
+        .prepare(
+          `INSERT INTO messages (created_at, name, email, about, message, emailed)
+           VALUES (datetime('now', ?), ?, 'ada@example.com', 'Hiring', 'Hello', ?)`,
+        )
+        .run(age, name, emailed),
+  };
+}
+
+const resendKeys = { RESEND_API_KEY: 're_test', CONTACT_TO: 'owner@example.com' };
+
+/** Stands in for Turnstile and Resend, and keeps what Resend was asked to send. */
+function services({ human = true, resend = 200 } = {}) {
+  const emails: Record<string, string>[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    if (!String(url).includes('resend.com')) return Response.json({ success: human });
+    emails.push(JSON.parse(init!.body as string));
+    return Response.json({}, { status: resend });
+  };
+  return { emails, fetcher };
+}
+
+/** Runs the endpoint's code with a stand-in database, Turnstile and Resend. */
 async function send({
   fields = {} as Record<string, string>,
   url = 'http://localhost/api/contact',
   secret = undefined as string | undefined,
   human = true,
   saves = true,
+  keys = resendKeys as Partial<Env>,
+  resend = 200,
 } = {}) {
-  const rows: string[][] = [];
-  const env: Env = {
-    TURNSTILE_SECRET: secret,
-    DB: {
-      prepare: () => ({
-        bind: (...values) => ({
-          run: async () => {
-            if (!saves) throw new Error('D1 is down');
-            rows.push(values);
-          },
-        }),
-      }),
+  const db = database();
+  const broken: Env['DB'] = {
+    prepare: () => {
+      throw new Error('D1 is down');
     },
   };
-  const fetcher = async () => Response.json({ success: human });
+  const env: Env = { TURNSTILE_SECRET: secret, DB: saves ? db.DB : broken, ...keys };
+  const { emails, fetcher } = services({ human, resend });
   const request = new Request(url, { method: 'POST', body: new URLSearchParams({ ...valid, ...fields }) });
   const response = await contact(request, env, fetcher);
-  return { status: response.status, body: await response.json(), rows };
+  return { status: response.status, body: await response.json(), rows: db.rows(), emailed: db.rows('emailed'), emails };
 }
 
 test.describe('the endpoint', () => {
@@ -46,6 +80,21 @@ test.describe('the endpoint', () => {
     const { status, rows } = await send();
     expect(status).toBe(200);
     expect(rows).toEqual([['Ada Lovelace', 'ada@example.com', 'Hiring', 'Hello\nthere']]);
+  });
+
+  test('emails a saved message, to be replied to the visitor', async () => {
+    const { emails, emailed } = await send();
+    expect(emails).toEqual([expect.objectContaining({ to: 'owner@example.com', reply_to: 'ada@example.com' })]);
+    expect(emailed).toEqual([[1]]);
+  });
+
+  test('keeps a message unsent, and still says sent, when the email fails or has no key', async () => {
+    for (const options of [{ resend: 500 }, { keys: {} }]) {
+      const { status, rows, emailed } = await send(options);
+      expect(status).toBe(200);
+      expect(rows).toHaveLength(1);
+      expect(emailed).toEqual([[0]]);
+    }
   });
 
   test('refuses invalid fields', async () => {
@@ -86,6 +135,38 @@ test.describe('the endpoint', () => {
       expect(rows).toEqual([]);
     }
     expect((await send({ url, secret: 'a-real-secret' })).status).toBe(200);
+  });
+});
+
+test.describe('the daily job', () => {
+  test.skip(({ isMobile }) => isMobile, 'no browser involved');
+
+  test('re-sends unsent messages before deleting ones over 12 months old', async () => {
+    const db = database();
+    db.add('old and sent', '-13 months', 1);
+    db.add('old and unsent', '-13 months', 0);
+    db.add('new and sent', '-11 months', 1);
+    db.add('new and unsent', '-1 day', 0);
+    const { emails, fetcher } = services();
+    await daily({ DB: db.DB, ...resendKeys }, fetcher);
+    expect(emails.map((email) => email.subject)).toEqual(['Hiring: old and unsent', 'Hiring: new and unsent']);
+    expect(db.rows('name, emailed')).toEqual([
+      ['new and sent', 1],
+      ['new and unsent', 1],
+    ]);
+  });
+
+  test('never deletes a message that was not emailed', async () => {
+    for (const [keys, resend] of [[resendKeys, 500], [{}, 200]] as const) {
+      const db = database();
+      db.add('old and unsent', '-13 months', 0);
+      await daily({ DB: db.DB, ...keys }, services({ resend }).fetcher);
+      expect(db.rows('name, emailed')).toEqual([['old and unsent', 0]]);
+    }
+  });
+
+  test('is wired to the Worker', async ({ request }) => {
+    expect((await request.get('/cdn-cgi/handler/scheduled')).status()).toBe(200);
   });
 });
 
