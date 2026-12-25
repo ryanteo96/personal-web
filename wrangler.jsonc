@@ -3,8 +3,11 @@
   // Must match the Worker's name in the Cloudflare dashboard.
   "name": "personal-web",
   "compatibility_date": "2026-12-25",
-  // Static files only. The Astro adapter comes with the contact endpoint, the first server code.
-  "assets": { "directory": "./dist" },
+  // Pages are static files. The Astro adapter adds the Worker, which runs for the contact endpoint only.
+  "assets": { "directory": "./dist/client" },
+  // Contact messages. Tables come from migrations/.
+  // `database_id` is added once the database exists in Cloudflare.
+  "d1_databases": [{ "binding": "DB", "database_name": "personal-web" }],
   // `wrangler preview`, which builds every other branch, refuses to run without this.
   "previews": {}
 }
