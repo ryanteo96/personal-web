@@ -1,0 +1,3 @@
+# Keep preview deploys (<version>-personal-web.<account>.workers.dev) out of search. Production is not matched.
+https://:version-personal-web.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

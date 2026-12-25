@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "personal-web",
+  "compatibility_date": "2026-12-25",
+  // Static files only. The Astro adapter comes with the contact endpoint, the first server code.
+  "assets": { "directory": "./dist" },
+  // `wrangler preview`, which builds every other branch, refuses to run without this.
+  "previews": {}
+}
