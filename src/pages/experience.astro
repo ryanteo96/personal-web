@@ -1,7 +1,47 @@
 ---
+import { getCollection } from 'astro:content';
 import Notebook from '../layouts/Notebook.astro';
+
+// Newest first.
+const roles = (await getCollection('roles')).sort((a, b) => b.data.start.localeCompare(a.data.start));
+const education = (await getCollection('education')).sort((a, b) => b.data.start - a.data.start);
+// en-US, because en-GB writes "Sept".
+const format = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const month = (value: string) => format.format(new Date(value));
+const tools = ['Vue 3', 'TypeScript', 'Nuxt', 'React', 'Python', 'Django', 'Node.js', 'Ruby', 'PostgreSQL', 'MongoDB', 'Docker', 'AWS'];
 ---
 
 <Notebook title="Experience" description="Where Ryan Teo has worked, what he studied and the tools he uses." verso="ruled">
-  <h1 slot="verso">Experience</h1>
+  <Fragment slot="verso">
+    <h1 class="work">Experience</h1>
+    <ol class="timeline">
+      {
+        roles.map(({ data: { title, company, start, end, summary } }) => (
+          <li>
+            <p class="when">
+              <time datetime={start}>{month(start)}</time> – {end ? <time datetime={end}>{month(end)}</time> : 'Present'}
+            </p>
+            <h2>{title}, {company}</h2>
+            <p>{summary}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Fragment>
+  <h2 class="section">Education</h2>
+  <ol class="timeline">
+    {
+      education.map(({ data: { course, school, start, end, note } }) => (
+        <li>
+          <p class="when">{start} – {end}</p>
+          <h3>{course}, {school}</h3>
+          {note && <p>{note}</p>}
+        </li>
+      ))
+    }
+  </ol>
+  <dl class="field">
+    <dt>Tools</dt>
+    <dd>{tools.join('\u00a0· ')}</dd>
+  </dl>
 </Notebook>

@@ -1,0 +1,25 @@
+[
+  {
+    "id": "insidersecurity",
+    "title": "Senior Software Engineer",
+    "company": "InsiderSecurity",
+    "start": "2025-11",
+    "summary": "Builds full stack features for a cybersecurity product, and helped move its frontend to Vue 3."
+  },
+  {
+    "id": "cognixus",
+    "title": "Software Developer",
+    "company": "Cognixus Technologies",
+    "start": "2020-10",
+    "end": "2025-11",
+    "summary": "Built an HR system from inception through launch and beyond, and was solely responsible for keeping payroll tax compliant."
+  },
+  {
+    "id": "cloudust",
+    "title": "Software Developer",
+    "company": "Cloudust Technologies",
+    "start": "2019-09",
+    "end": "2020-09",
+    "summary": "Owned the backend of an event management platform, from its REST API to its servers."
+  }
+]
