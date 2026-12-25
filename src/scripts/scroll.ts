@@ -1,0 +1,90 @@
+// Scroll motion: Lenis smooths the wheel, and Life's items tape on as they are scrolled to.
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger);
+
+// styles/life.css hides the same items on the turning sheet.
+const items = '.spread .life :is(.photos .photo, .passport li, .tickets li, .insert)';
+const tape = { opacity: 0, y: -40, scale: 1.12, ease: 'power3.out' };
+const desktop = '(min-width: 761px) and (prefers-reduced-motion: no-preference)';
+const phone = '(max-width: 760px) and (prefers-reduced-motion: no-preference)';
+
+// One for the whole visit. Touch scrolling stays native.
+let lenis: Lenis | undefined;
+gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+  const smooth = new Lenis({ lerp: 0.1 });
+  const raf = (seconds: number) => smooth.raf(seconds * 1000);
+  smooth.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(raf);
+  lenis = smooth;
+  return () => {
+    gsap.ticker.remove(raf);
+    smooth.destroy();
+    lenis = undefined;
+  };
+});
+
+let page: gsap.MatchMedia | undefined;
+
+function setUp() {
+  page = gsap.matchMedia();
+  const found = gsap.utils.toArray<HTMLElement>(items);
+  // With only the run log there is nothing to tape on, so nothing pins.
+  if (!found.length) return;
+
+  page.add(desktop, () => {
+    const hold = document.querySelector<HTMLElement>('.hold')!;
+    const book = hold.querySelector<HTMLElement>('.book')!;
+    // Top to bottom across both pages, so each is on screen when its turn comes.
+    const top = (element: Element) => element.getBoundingClientRect().top;
+    const order = [...found].sort((a, b) => top(a) - top(b));
+    hold.classList.add('pinned');
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: hold,
+        pin: hold,
+        // Already around it, so pinning moves nothing and the focused tab keeps its focus.
+        pinSpacer: hold.parentElement!,
+        start: 'top top',
+        end: `+=${Math.min(2000, order.length * 200)}`,
+        scrub: 1,
+        invalidateOnRefresh: true,
+      },
+    });
+    order.forEach((item, i) => timeline.from(item, { ...tape, duration: 1 }, i * 0.6));
+    // A book taller than the screen slides up as it is held.
+    const hidden = () => Math.min(0, innerHeight - book.offsetTop - book.offsetHeight - 24);
+    const slide = { ease: 'none', duration: timeline.duration() };
+    timeline.to(book, { y: hidden, ...slide }, 0);
+    // The tabs ride the book, so they slide back by as much to stay on screen.
+    timeline.to(book.querySelector('.tabs'), { y: () => -hidden(), ...slide }, 0);
+    return () => hold.classList.remove('pinned');
+  });
+
+  page.add(phone, () => {
+    for (const item of found)
+      gsap.from(item, {
+        ...tape,
+        // Only the end is clamped: items already on screen are past it, and the last ones can still reach it.
+        scrollTrigger: { trigger: item, start: 'top 95%', end: 'clamp(top 70%)', scrub: 1 },
+      });
+  });
+}
+
+setUp();
+
+document.addEventListener('astro:before-swap', () => {
+  lenis?.stop(); // or a wheel still gliding carries on down the new page
+  page?.revert();
+});
+
+document.addEventListener('astro:after-swap', () => {
+  setUp();
+  ScrollTrigger.refresh();
+  // Going back, the router scrolled before the pin had made the page this long.
+  if (history.state?.scrollY) scrollTo(0, history.state.scrollY);
+  lenis?.start();
+  lenis?.resize();
+});
