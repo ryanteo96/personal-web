@@ -1,0 +1,20 @@
+[
+  {
+    "id": "x",
+    "country": "Testland",
+    "city": "Testville",
+    "date": "2030-01"
+  },
+  {
+    "id": "y",
+    "country": "Examplestan",
+    "city": "Sample Bay",
+    "date": "2029-05-02"
+  },
+  {
+    "id": "z",
+    "country": "Mockovia",
+    "city": "Stubton",
+    "date": "2028"
+  }
+]

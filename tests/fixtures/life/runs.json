@@ -1,0 +1,23 @@
+[
+  {
+    "id": "a",
+    "name": "Test City Marathon",
+    "date": "2030-09-27",
+    "distance": "Full marathon",
+    "headline": true,
+    "photo": "./sea.jpg",
+    "alt": "A test runner by the sea"
+  },
+  {
+    "id": "b",
+    "date": "2029-07",
+    "distance": "21 km"
+  },
+  {
+    "id": "c",
+    "name": "Test 30",
+    "date": "2029-09-13",
+    "distance": "30 km",
+    "time": "2:00:00"
+  }
+]

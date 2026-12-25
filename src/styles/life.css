@@ -1,0 +1,44 @@
+/* The Life scrapbook. Ruled paper for the Logs, dot-grid for photos, Stamps and tickets. */
+.page { min-width: 0; }
+.page h2 { margin: 32px 0 12px; font: 400 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.page h3 { margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.05; letter-spacing: -0.03em; }
+.headline p { margin: 6px 0 0; font: 14px var(--mono); }
+
+/* A sheet of the other paper, stuck onto the page. */
+.insert { --sheen: none; margin-top: 32px; padding: 16px; background-color: var(--paper); box-shadow: 2px 3px 9px rgb(40 25 5 / 0.3); }
+.insert h2 { margin-top: 0; }
+
+.page table { width: 100%; background: var(--grain) 0 0 / 192px, var(--paper); border-collapse: collapse; font: 12px/1.4 var(--mono); text-align: left; }
+.page th { font-weight: 400; text-transform: uppercase; }
+.page th, .page td { padding: 7px 8px 7px 0; border-bottom: 1px solid #9fb0d0; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+/* Times and ratings stay on one line. */
+.page td:last-child { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .page table { font-size: 11px; }
+}
+
+/* Taped photos. */
+.photo { position: relative; width: min(100%, 260px); margin: 24px auto 0; padding: 8px 8px 10px; background: #fffdf7; box-shadow: 2px 3px 8px rgb(40 25 5 / 0.35); rotate: -1.5deg; }
+.photo::before { content: ''; position: absolute; top: -9px; left: 50%; width: 76px; height: 20px; translate: -50% 0; rotate: -4deg; background: rgb(232 214 160 / 0.85); }
+.photo img { display: block; width: 100%; height: auto; }
+.photo figcaption { margin-top: 6px; font: 12px var(--mono); text-align: center; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 16px; align-items: start; }
+.photos .photo:nth-child(even) { rotate: 2deg; }
+
+.passport, .tickets { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
+
+/* Passport Stamps. They are printed already: only a single moment gets the pressed <Stamp>. */
+.passport li { display: grid; gap: 2px; padding: 10px 14px; border: 3px double currentcolor; border-radius: 8px; font: 12px var(--mono); text-align: center; text-transform: uppercase; color: var(--pencil); rotate: -4deg; }
+.passport li:nth-child(even) { color: #9c2f1a; rotate: 3deg; }
+
+/* Ticket stubs, with a notch torn from each end. */
+.tickets li {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  padding: 12px 22px;
+  background: radial-gradient(circle at 0 50%, transparent 8px, var(--tape) 8.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 8px, var(--tape) 8.5px) right / 51% 100% no-repeat;
+}
+.tickets span { font: 11px var(--mono); text-transform: uppercase; }

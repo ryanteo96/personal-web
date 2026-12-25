@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { day } from '../date';
+
+interface Props {
+  runs: CollectionEntry<'runs'>['data'][];
+}
+---
+
+<table aria-label="Races">
+  <thead>
+    <tr><th scope="col">Race</th><th scope="col">Date</th><th scope="col">Distance</th><th scope="col">Net time</th></tr>
+  </thead>
+  <tbody>
+    {
+      Astro.props.runs.map((run) => (
+        <tr><td>{run.name}</td><td>{day(run.date)}</td><td>{run.distance}</td><td>{run.time}</td></tr>
+      ))
+    }
+  </tbody>
+</table>

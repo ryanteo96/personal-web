@@ -1,0 +1,16 @@
+[
+  {
+    "id": "d1",
+    "site": "Test Reef",
+    "depth": 18.5,
+    "date": "2030-03-01",
+    "photo": "./sea.jpg",
+    "alt": "A test reef"
+  },
+  {
+    "id": "d2",
+    "site": "Sample Wall",
+    "depth": 24,
+    "date": "2029-04"
+  }
+]

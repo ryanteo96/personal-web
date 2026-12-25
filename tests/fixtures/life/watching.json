@@ -1,0 +1,22 @@
+[
+  {
+    "id": "f1",
+    "title": "Test Film 1",
+    "kind": "film"
+  },
+  {
+    "id": "f2",
+    "title": "Test Film 2",
+    "kind": "film"
+  },
+  {
+    "id": "f3",
+    "title": "Test Film 3",
+    "kind": "film"
+  },
+  {
+    "id": "s1",
+    "title": "Test Series",
+    "kind": "series"
+  }
+]
