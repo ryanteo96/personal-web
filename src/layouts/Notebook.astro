@@ -8,6 +8,7 @@ import '../styles/experience.css';
 // Here and not on the page, so the curl can draw Life before the swap.
 import '../styles/life.css';
 import interTight from '../assets/fonts/inter-tight.woff2?url';
+import { cv } from '../cv';
 import { pages, profiles } from '../site';
 
 type Paper = 'dot' | 'ruled';
@@ -63,6 +64,7 @@ const updated = new Intl.DateTimeFormat('en-GB', {
     </div>
     <footer>
       {profiles.map(({ href, label }) => <a href={href}>{label}</a>)}
+      {cv && <a {...cv}>CV</a>}
       <span>Last updated {updated}</span>
     </footer>
     <script>
