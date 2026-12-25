@@ -1,6 +1,7 @@
 // The page curl. It runs inside the router's loader, while the old page is still live
 // and the new one is parsed, so the swap afterwards only replaces the curl's last frame.
 import { gsap } from 'gsap';
+import { navigate } from 'astro:transitions/client';
 import { pages } from '../site';
 
 type Point = [number, number];
@@ -129,27 +130,43 @@ function buildCurl(spread: HTMLElement, next: Element, forward: boolean) {
   }
 
   // `theta` goes from 0 (flat) to π (turned): the corner swings over the spine.
-  const swing = (theta: number) => update(bound([W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)]));
+  const move = (P: Point) => update(bound(P));
+  const swing = (theta: number) => move([W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)]);
   swing(0);
-  return { swing, remove: () => overlay.remove() };
+  document.documentElement.classList.add('turning');
+  const remove = () => {
+    overlay.remove();
+    document.documentElement.classList.remove('turning');
+  };
+  return { C, W, s, move, swing, remove };
 }
 
-function curl(spread: HTMLElement, next: Element, forward: boolean, signal: AbortSignal) {
+type Sheets = ReturnType<typeof buildCurl>;
+type Held = { sheets: Sheets; at: Point };
+
+// Brings the corner from where a hand let go of it to `to`.
+function settle({ sheets, at: [x, y] }: Held, to: Point, onComplete: () => void) {
+  const state = { x, y };
+  const onUpdate = () => sheets.move([state.x, state.y]);
+  return gsap.to(state, { x: to[0], y: to[1], duration: 0.35, ease: 'power2.out', onUpdate, onComplete });
+}
+
+// The whole turn, or the rest of one dragged by hand.
+function curl(sheets: Sheets, signal: AbortSignal, held?: Held) {
   return new Promise<void>((resolve) => {
-    const sheets = buildCurl(spread, next, forward);
-    document.documentElement.classList.add('turning');
     const state = { theta: 0 };
-    const tween = gsap.to(state, {
-      theta: Math.PI,
-      duration: 0.7,
-      ease: 'power2.inOut',
-      onUpdate: () => sheets.swing(state.theta),
-      onComplete: resolve,
-    });
+    const tween = held
+      ? settle(held, [sheets.W - sheets.s * sheets.W, sheets.C[1]], resolve)
+      : gsap.to(state, {
+          theta: Math.PI,
+          duration: 0.7,
+          ease: 'power2.inOut',
+          onUpdate: () => sheets.swing(state.theta),
+          onComplete: resolve,
+        });
     signal.addEventListener('abort', () => {
       tween.kill();
       sheets.remove();
-      document.documentElement.classList.remove('turning');
       resolve();
     });
   });
@@ -161,6 +178,7 @@ const order = (path: string) => pages.findIndex(({ href }) => href === slash(pat
 let turning = false;
 let swipedBack = false;
 let focusHeading = false;
+let letGo: (() => void) | undefined; // drops the page held or falling back
 
 addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransition), { capture: true });
 
@@ -173,7 +191,115 @@ document.addEventListener(
   { capture: true },
 );
 
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A tap on an outer edge turns the page; a drag or swipe from there turns it by hand.
+document.addEventListener('pointerdown', (down) => {
+  const target = down.target as Element;
+  // Only bare paper, so links and text near the edges keep working. A zoomed page is for panning.
+  if (!down.isPrimary || down.button || down.ctrlKey || down.metaKey || down.shiftKey || turning || letGo) return;
+  if (!target.matches('.page, .spread') || !getSelection()!.isCollapsed || (visualViewport?.scale ?? 1) > 1.01) return;
+
+  const spread = target.closest<HTMLElement>('.spread')!;
+  const box = spread.getBoundingClientRect();
+  const phone = matchMedia('(max-width: 760px)').matches;
+  const zone = phone ? 56 : 90;
+  const forward = down.clientX > box.right - zone;
+  if (!forward && down.clientX >= box.left + zone) return;
+  const href = pages[order(location.pathname) + (forward ? 1 : -1)]?.href;
+  if (order(location.pathname) < 0 || !href) return;
+  if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
+
+  const toward = forward ? -1 : 1;
+  // A phone's spine is the screen edge, out of a finger's reach, so there the corner moves twice as far.
+  const gain = phone ? 2 : 1;
+  let dragging = false;
+  let horizontal = false;
+  let sheets: Sheets | undefined;
+  let last = down;
+
+  const corner = (): Point => [
+    sheets!.C[0] + gain * (last.clientX - down.clientX),
+    sheets!.C[1] + last.clientY - down.clientY,
+  ];
+  const stop = new AbortController();
+  const drop = () => {
+    stop.abort();
+    sheets?.remove();
+    sheets = letGo = undefined;
+    turning = false;
+  };
+  letGo = drop;
+
+  async function grab() {
+    const html = await fetch(href!).then((response) => response.text());
+    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.spread');
+    if (stop.signal.aborted || !next) return;
+    sheets = buildCurl(spread, next, forward);
+    sheets.move(corner());
+    turning = true;
+  }
+
+  function move(event: PointerEvent) {
+    if (event.pointerId !== down.pointerId) return;
+    last = event;
+    const dx = event.clientX - down.clientX;
+    const dy = event.clientY - down.clientY;
+    horizontal ||= Math.abs(dx) > Math.abs(dy);
+    if (!dragging) {
+      if (Math.hypot(dx, dy) <= 6) return;
+      // Up, down or away from the page: a scroll or a selection, not a turn.
+      if (Math.abs(dy) > Math.abs(dx) || dx * toward < 0) return drop();
+      dragging = true;
+      // A failed fetch leaves no sheet to drag; releasing far enough still navigates.
+      if (!reducedMotion()) grab().catch(() => {});
+    } else if (sheets) sheets.move(corner());
+  }
+
+  function up(event: PointerEvent) {
+    if (event.pointerId !== down.pointerId) return;
+    const travel = (event.clientX - down.clientX) * toward;
+    // Half the spread's width of travel puts the corner on the spine, on desktop and (with `gain`) phones.
+    const past = reducedMotion() ? 30 : spread.offsetWidth / 2;
+    if (!dragging || travel > past) {
+      const curlFrom = sheets && { sheets, at: corner() };
+      // The loader takes the sheet over from here.
+      stop.abort();
+      letGo = undefined;
+      turning = false;
+      navigate(href!, { info: { curlFrom } });
+    } else fallBack();
+  }
+
+  // Let go short of the spine: the page falls back, with no navigation.
+  function fallBack() {
+    if (!sheets) return drop();
+    stop.abort();
+    const tween = settle({ sheets, at: corner() }, sheets.C, drop);
+    letGo = () => {
+      tween.kill();
+      drop();
+    };
+  }
+
+  const options = { signal: stop.signal };
+  addEventListener('pointermove', move, options);
+  addEventListener('pointerup', up, options);
+  addEventListener('pointercancel', (event) => event.pointerId === down.pointerId && fallBack(), options);
+  // Keeps a sideways swipe from scrolling the page or going back in history.
+  addEventListener('touchmove', (event) => horizontal && event.cancelable && event.preventDefault(), {
+    ...options,
+    passive: false,
+  });
+});
+
 document.addEventListener('astro:before-preparation', (event) => {
+  letGo?.();
+  const held = (event.info as { curlFrom?: Held } | undefined)?.curlFrom;
+  if (held) {
+    turning = true; // keeps the tabs ignored while the next page loads
+    event.signal.addEventListener('abort', () => held.sheets.remove());
+  }
   const load = event.loader;
   event.loader = async () => {
     await load();
@@ -184,7 +310,7 @@ document.addEventListener('astro:before-preparation', (event) => {
     const next = event.newDocument.querySelector('.spread');
     if (!spread || !next || signal.aborted || event.defaultPrevented) return;
     if (slash(from.pathname) === slash(to.pathname)) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     if (navigationType === 'traverse' && swipedBack) return;
 
     // Book order decides the way the page turns, so going back is the same turn in reverse.
@@ -194,7 +320,7 @@ document.addEventListener('astro:before-preparation', (event) => {
 
     turning = true;
     signal.addEventListener('abort', () => (turning = false));
-    await curl(spread, next, forward, signal);
+    await curl(held?.sheets ?? buildCurl(spread, next, forward), signal, held);
   };
 });
 
