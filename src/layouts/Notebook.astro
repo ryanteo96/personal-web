@@ -1,5 +1,7 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/notebook.css';
+import '../styles/curl.css';
 import interTight from '../assets/fonts/inter-tight.woff2?url';
 import { pages, profiles } from '../site';
 
@@ -29,14 +31,16 @@ const updated = new Intl.DateTimeFormat('en-GB', {
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
     <link rel="preload" href={interTight} as="font" type="font/woff2" crossorigin />
+    {/* Browsers without View Transitions swap instantly. */}
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     {/* The curl (issue 22) lifts pages past the book's edges, so nothing around the spread may clip. */}
     <div class="book">
-      <nav class="tabs" aria-label="Pages">
+      <nav class="tabs" aria-label="Pages" transition:persist>
         {
           pages.map(({ href, label, tab }, i) => (
-            <a href={href} style={{ '--tab': tab }} aria-current={href === path ? 'page' : undefined}>
+            <a href={href} data-astro-prefetch="load" style={{ '--tab': tab }} aria-current={href === path ? 'page' : undefined}>
               <span aria-hidden="true">0{i + 1}</span> {label}
             </a>
           ))
@@ -51,5 +55,8 @@ const updated = new Intl.DateTimeFormat('en-GB', {
       {profiles.map(({ href, label }) => <a href={href}>{label}</a>)}
       <span>Last updated {updated}</span>
     </footer>
+    <script>
+      import '../scripts/curl';
+    </script>
   </body>
 </html>

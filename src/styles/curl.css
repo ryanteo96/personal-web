@@ -1,0 +1,29 @@
+/* The overlay the page curl builds in src/scripts/curl.ts. Nothing here clips the book. */
+.curl { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.curl-fill { position: absolute; inset: 0; }
+.curl-shadow { overflow: hidden; }
+.curl-strip { position: absolute; top: 0; left: 0; height: 4000px; transform-origin: 0 0; }
+.curl-shade { width: 90px; background: linear-gradient(to right, rgb(0 0 0 / 0.38), transparent); }
+.curl-gloss { z-index: 2; background: linear-gradient(to right, rgb(60 45 20 / 0.3), rgb(255 255 255 / 0.55) 14px, rgb(255 255 255 / 0) 90px, rgb(60 45 20 / 0.14)); }
+.curl-lift { filter: drop-shadow(0 0 14px rgb(0 0 0 / 0.28)); }
+.curl-back { overflow: hidden; background-color: var(--paper); }
+.curl-back::after { content: ''; position: absolute; inset: 0; background: rgb(244 240 230 / 0.18); box-shadow: inset 0 0 14px rgb(0 0 0 / 0.25); }
+.curl-bleed > .page { transform: scaleX(-1); opacity: 0.09; }
+
+/* The lifted sheet can reach past the window's sides for a moment; don't let that add a scrollbar. */
+/* On `body` too: a phone zooms out to fit whatever overflows it. */
+html.turning, html.turning body { overflow-x: clip; }
+
+/* No filter may animate on phones; the sheet keeps its static inset shadow. */
+@media (max-width: 760px) {
+  .curl-lift { filter: none; }
+}
+
+/* Reduced motion: no curl, a 200 ms crossfade instead. Astro turns all view transition
+   animations off here, so these need the extra `html` and `!important`. */
+@media (prefers-reduced-motion: reduce) {
+  html::view-transition-old(root) { animation: 200ms both curl-fade-out !important; }
+  html::view-transition-new(root) { animation: 200ms both curl-fade-in !important; }
+}
+@keyframes curl-fade-out { to { opacity: 0; } }
+@keyframes curl-fade-in { from { opacity: 0; } }
