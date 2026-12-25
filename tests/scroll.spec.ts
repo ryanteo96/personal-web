@@ -69,14 +69,16 @@ test.describe('with every section filled', () => {
     await page.goto('/life/');
     await page.mouse.wheel(0, 900);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
-    await page.waitForTimeout(600);
-    const left = await page.evaluate(() => scrollY);
+    // Lenis glides for about a second. Read where it comes to rest, not a point on the way.
+    let left = 0;
+    await expect
+      .poll(async () => left - (left = await page.evaluate(() => scrollY)), { intervals: [300] })
+      .toBe(0);
     await page.getByRole('link', { name: 'Contact' }).click();
     await expect(page).toHaveURL(/contact/);
     await expect(page.locator('.curl')).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(/life/);
-    // Within the few pixels Lenis may still have been gliding when the page was left.
     await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - left)).toBeLessThan(10);
   });
 
