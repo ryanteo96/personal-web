@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import { cv } from '../cv';
 import Notebook from '../layouts/Notebook.astro';
+import { tools } from '../site';
 
 // Newest first.
 const roles = (await getCollection('roles')).sort((a, b) => b.data.start.localeCompare(a.data.start));
@@ -9,7 +10,6 @@ const education = (await getCollection('education')).sort((a, b) => b.data.start
 // en-US, because en-GB writes "Sept".
 const format = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const month = (value: string) => format.format(new Date(value));
-const tools = ['Vue 3', 'TypeScript', 'Nuxt', 'React', 'Python', 'Django', 'Node.js', 'Ruby', 'PostgreSQL', 'MongoDB', 'Docker', 'AWS'];
 ---
 
 <Notebook title="Experience" description="Where Ryan Teo has worked, what he studied and the tools he uses." verso="ruled">
