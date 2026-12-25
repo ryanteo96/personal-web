@@ -4,7 +4,8 @@
   "name": "personal-web",
   "compatibility_date": "2026-12-25",
   // Static files only. The Astro adapter comes with the contact endpoint, the first server code.
-  "assets": { "directory": "./dist" },
+  // Without not_found_handling an unknown URL gets an empty 404, not dist/404.html.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
   // `wrangler preview`, which builds every other branch, refuses to run without this.
   "previews": {}
 }

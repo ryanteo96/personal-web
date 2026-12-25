@@ -1,0 +1,39 @@
+---
+import Notebook from '../layouts/Notebook.astro';
+---
+
+<Notebook title="Page not found" description="This page was torn out of Ryan Teo's notebook.">
+  <div class="torn">
+    <h1>This page was torn out</h1>
+    <a href="/">Back to home</a>
+  </div>
+</Notebook>
+
+{/* Global, because it restyles the layout's spread into the closed card cover. */}
+<style is:global>
+  .spread:has(.torn) {
+    grid-template: 1fr / 1fr;
+    border-radius: 6px;
+  }
+  .spread:has(.torn) > .verso { display: none; }
+  .spread:has(.torn) > .leaf {
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    /* The darker left strip is the spine. */
+    background:
+      linear-gradient(90deg, rgb(40 25 5 / 0.35) 24px, rgb(255 235 200 / 0.25) 26px, transparent 30px),
+      var(--grain),
+      linear-gradient(120deg, #c49a69, #a87e50);
+  }
+  .torn {
+    max-width: 420px;
+    padding: 32px 28px;
+    text-align: center;
+    background: var(--grain), var(--paper);
+    box-shadow: 3px 4px 10px rgb(40 25 5 / 0.4);
+    rotate: -1.5deg;
+  }
+  .torn h1 { margin: 0 0 24px; font-size: clamp(32px, 5vw, 48px); overflow-wrap: normal; }
+  .torn a { font: 14px var(--mono); color: var(--pencil); }
+</style>
