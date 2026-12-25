@@ -1,0 +1,160 @@
+/* The textured, lit look. One light, top left: every shadow falls right and down. */
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/inter-tight.woff2') format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 500; font-display: swap; src: url('../assets/fonts/caveat-500.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('../assets/fonts/jetbrains-mono-400.woff2') format('woff2'); }
+
+:root {
+  --paper: #f4f0e6;
+  --desk: #38312a;
+  --ink: #1c1b18;
+  --pencil: #2f4a9a;
+  --red: #c8432b;
+  --tape: #e8d6a0;
+  --print: 'Inter Tight', system-ui, sans-serif;
+  --hand: 'Caveat', cursive;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --grain: url('../assets/textures/grain.webp');
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--print);
+  background:
+    radial-gradient(1300px 900px at 12% 0, rgb(255 214 150 / 0.2), transparent) no-repeat,
+    url('../assets/textures/wood.webp'),
+    var(--desk);
+}
+
+h1 { margin: 56px 0 0; font-size: clamp(44px, 7vw, 80px); line-height: 1; font-weight: 800; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+
+/* Kraft cover edge around the pages. */
+.book {
+  position: relative;
+  max-width: 1160px;
+  margin: 36px auto 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--grain), linear-gradient(120deg, #b98f5f, #94693d);
+  box-shadow: inset 1px 1px 0 rgb(255 235 200 / 0.45), 6px 10px 18px rgb(0 0 0 / 0.45), 22px 40px 70px rgb(0 0 0 / 0.5);
+  width: calc(100% - 120px);
+}
+
+.spread {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 672px;
+  box-shadow: 2px 1px 0 #ddd4bf, 3px 2px 0 #f1ebdc, 5px 3px 0 #d3c9b2, 6px 4px 0 #eee7d6, -2px 1px 0 #e4dcc9, -3px 2px 0 #f1ebdc, 9px 8px 12px rgb(40 25 5 / 0.45);
+}
+
+.page { padding: 48px; background-color: var(--paper); }
+.verso {
+  --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.75), rgb(255 253 244 / 0) 55%, rgb(70 50 20 / 0.07) 88%, rgb(70 50 20 / 0.2));
+  border-radius: 6px 0 0 6px;
+}
+.leaf {
+  --sheen: linear-gradient(95deg, rgb(70 50 20 / 0.26), rgb(70 50 20 / 0.07) 7%, rgb(255 253 244 / 0.6) 20%, rgb(255 253 244 / 0) 55%, rgb(70 50 20 / 0.05));
+  border-radius: 0 6px 6px 0;
+}
+.dot {
+  background-image: var(--grain), var(--sheen), radial-gradient(#c6bda9 1px, transparent 1.4px);
+  background-size: 192px, 100% 100%, 24px 24px;
+  background-position: 0 0, 0 0, 0 6px;
+}
+.ruled {
+  background-image: var(--grain), var(--sheen), linear-gradient(transparent 31px, #bfcbe2 31px);
+  background-size: 192px, 100% 100%, 100% 32px;
+}
+
+/* Die-cut index tabs, tucked under the page edge; the current one is paper. */
+.tabs {
+  position: absolute;
+  top: 72px;
+  left: calc(100% - 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  filter: drop-shadow(2px 2px 3px rgb(0 0 0 / 0.35));
+}
+.tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 44px;
+  min-height: 112px;
+  padding: 18px 0 18px 14px;
+  writing-mode: vertical-rl;
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.14), transparent 14px), var(--tab);
+  border-radius: 0 9px 9px 0;
+  clip-path: polygon(0 0, calc(100% - 2px) 7px, 100% 16px, 100% calc(100% - 16px), calc(100% - 2px) calc(100% - 7px), 0 100%);
+}
+.tabs a:hover, .tabs a[aria-current='page'] { translate: 3px 0; }
+.tabs a[aria-current='page'] { position: relative; z-index: 2; background: var(--paper); box-shadow: inset -3px 0 var(--red); }
+.tabs a:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  padding: 32px 16px;
+  font: 13px var(--mono);
+  color: #ece5d6;
+}
+footer a { color: inherit; }
+footer a:focus-visible { outline: 2px solid #ece5d6; outline-offset: 3px; }
+
+/* Phone: one Page per route, with the tabs in a strip along the bottom. */
+@media (max-width: 760px) {
+  html { scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .book { width: auto; margin: 10px 10px 0; padding: 6px; }
+  .spread { grid-template-columns: 1fr; grid-template-rows: auto 1fr; min-height: calc(100svh - 150px); }
+  .page { padding: 24px 22px; }
+  .verso { border-radius: 6px 6px 0 0; }
+  .leaf { border-radius: 0 0 6px 6px; }
+  .verso, .leaf { --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.6), rgb(255 253 244 / 0) 60%); }
+  /* Same paper on both halves: draw it once, so the phone Page has no seam. */
+  .spread { --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.6), rgb(255 253 244 / 0) 60%); border-radius: 6px; }
+  .spread:is(.dot, .ruled) { background-color: var(--paper); }
+  .spread:is(.dot, .ruled) > .page { background: none; }
+  h1 { margin-top: 24px; }
+  .tabs {
+    position: fixed;
+    z-index: 10;
+    top: auto;
+    inset-inline: 0;
+    bottom: 0;
+    flex-direction: row;
+    gap: 2px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--desk);
+    filter: none;
+  }
+  .tabs a {
+    flex: 1;
+    flex-direction: column;
+    width: auto;
+    min-height: 52px;
+    padding: 6px 2px;
+    writing-mode: horizontal-tb;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    background: var(--tab);
+    border-radius: 0 0 8px 8px;
+    clip-path: none;
+  }
+  .tabs a:hover, .tabs a[aria-current='page'] { translate: none; }
+  .tabs a[aria-current='page'] { box-shadow: inset 0 -3px var(--red); }
+}
