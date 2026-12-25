@@ -114,10 +114,18 @@ test.describe('reduced motion', () => {
         if (document.querySelector('.curl')) Object.assign(window, { curled: true });
       }).observe(document, { childList: true, subtree: true });
     });
+    // The crossfade covers the page while it runs, so wait for it to finish before swiping.
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+        const transition = start(update);
+        transition.finished.then(() => Object.assign(window, { faded: true }));
+        return transition;
+      }) as typeof document.startViewTransition;
+    });
     await tap(page, 'right');
     await expect(page).toHaveURL('/life/');
-    // The crossfade covers the page while it runs.
-    await page.waitForFunction(() => document.getAnimations().length === 0);
+    await page.waitForFunction(() => 'faded' in window);
     await (await drag(page, await edge(page, 'left'), 100))();
     await expect(page).toHaveURL('/experience/');
     expect(await page.evaluate(() => 'curled' in window)).toBe(false);
