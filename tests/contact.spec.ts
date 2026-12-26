@@ -156,6 +156,22 @@ test.describe('the daily job', () => {
     ]);
   });
 
+  test('re-sends under the same idempotency key, so Resend emails a message once', async () => {
+    const db = database();
+    const keys: (string | null)[] = [];
+    // Resend takes the first one, but its answer never arrives.
+    const fetcher: typeof fetch = async (url, init) => {
+      if (!String(url).includes('resend.com')) return Response.json({ success: true });
+      keys.push(new Headers(init!.headers).get('idempotency-key'));
+      if (keys.length === 1) throw new DOMException('timed out', 'TimeoutError');
+      return Response.json({});
+    };
+    const env: Env = { DB: db.DB, ...resendKeys };
+    await contact(new Request('http://localhost/api/contact', { method: 'POST', body: new URLSearchParams(valid) }), env, fetcher);
+    await daily(env, fetcher);
+    expect(keys).toEqual(['contact-message-1', 'contact-message-1']);
+  });
+
   test('never deletes a message that was not emailed', async () => {
     for (const [keys, resend] of [[resendKeys, 500], [{}, 200]] as const) {
       const db = database();
