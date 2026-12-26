@@ -1,0 +1,44 @@
+[
+  {
+    "id": "p0",
+    "photo": "./sea.jpg",
+    "alt": "Test picture 1",
+    "place": "Testville 1",
+    "year": 2030
+  },
+  {
+    "id": "p1",
+    "photo": "./hill.jpg",
+    "alt": "Test picture 2",
+    "place": "Testville 2",
+    "year": 2030
+  },
+  {
+    "id": "p2",
+    "photo": "./small.jpg",
+    "alt": "Test picture 3",
+    "place": "Testville 3",
+    "year": 2030
+  },
+  {
+    "id": "p3",
+    "photo": "./sea.jpg",
+    "alt": "Test picture 4",
+    "place": "Testville 4",
+    "year": 2030
+  },
+  {
+    "id": "p4",
+    "photo": "./hill.jpg",
+    "alt": "Test picture 5",
+    "place": "Testville 5",
+    "year": 2030
+  },
+  {
+    "id": "p5",
+    "photo": "./small.jpg",
+    "alt": "Test picture 6",
+    "place": "Testville 6",
+    "year": 2030
+  }
+]

@@ -72,13 +72,6 @@
                 "maxNumericValue": 3,
                 "aggregationMethod": "median"
               }
-            ],
-            "resource-summary:total:size": [
-              "error",
-              {
-                "maxNumericValue": 614400,
-                "aggregationMethod": "median"
-              }
             ]
           }
         },
@@ -91,6 +84,13 @@
                 "maxNumericValue": 409600,
                 "aggregationMethod": "median"
               }
+            ],
+            "resource-summary:total:size": [
+              "error",
+              {
+                "maxNumericValue": 614400,
+                "aggregationMethod": "median"
+              }
             ]
           }
         },
@@ -101,6 +101,13 @@
               "error",
               {
                 "maxNumericValue": 307200,
+                "aggregationMethod": "median"
+              }
+            ],
+            "resource-summary:total:size": [
+              "error",
+              {
+                "maxNumericValue": 1363148,
                 "aggregationMethod": "median"
               }
             ]

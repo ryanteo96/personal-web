@@ -1,7 +1,118 @@
 ---
+import { getCollection } from 'astro:content';
+import Photo from '../components/Photo.astro';
+import RunTable from '../components/RunTable.astro';
+import { day } from '../date';
 import Notebook from '../layouts/Notebook.astro';
+
+const data = <T,>(entries: { data: T }[]) => entries.map((entry) => entry.data);
+// Dates are YYYY[-MM[-DD]], so they sort as text.
+const newest = <T extends { date: string }>(entries: T[]) => entries.sort((a, b) => b.date.localeCompare(a.date));
+const runs = newest(data(await getCollection('runs')));
+const headline = runs.find((run) => run.headline);
+const log = runs.filter((run) => run !== headline);
+const photos = data(await getCollection('photos'));
+const passport = newest(data(await getCollection('passport')));
+const dives = newest(data(await getCollection('dives')));
+const divePhoto = dives.find((dive) => dive.photo);
+const watching = data(await getCollection('watching'));
+const books = data(await getCollection('books'));
+// With only the run log, its table takes the facing page instead of leaving it blank.
+const alone = [photos, passport, dives, watching, books].every((entries) => !entries.length);
 ---
 
-<Notebook title="Life" description="Ryan Teo away from work: running, travel, diving, films and books." verso="ruled" leaf="dot">
-  <h1 slot="verso">Life</h1>
+<Notebook title="Life" description="Ryan Teo away from work: running, travel, diving, films and books." verso="ruled" leaf={alone ? 'ruled' : 'dot'}>
+  <div slot="verso" class="life">
+    <h1>Life</h1>
+    {
+      runs.length > 0 && (
+        <section aria-labelledby="run-log">
+          <h2 id="run-log">Run log</h2>
+          {headline && (
+            <div class="headline">
+              <h3>{headline.name ?? headline.distance}</h3>
+              <p>{[day(headline.date), headline.name && headline.distance, headline.time].filter(Boolean).join(' · ')}</p>
+              {headline.photo && <Photo src={headline.photo} alt={headline.alt!} eager />}
+            </div>
+          )}
+          {!alone && <RunTable runs={log} />}
+        </section>
+      )
+    }
+    {
+      photos.length > 0 && (
+        <section class="insert dot" aria-labelledby="photos">
+          <h2 id="photos">Photography and travel</h2>
+          <div class="photos">
+            {photos.map((p) => <Photo src={p.photo} alt={p.alt} caption={`${p.place}, ${p.year}`} />)}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <div class="life">
+    {alone && <RunTable runs={log} />}
+    {
+      passport.length > 0 && (
+        <section aria-labelledby="passport">
+          <h2 id="passport">Passport</h2>
+          <ul class="passport">
+            {passport.map((p) => (
+              <li>
+                <strong>{p.country}</strong> <span>{p.city}</span> <time datetime={p.date}>{day(p.date)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      dives.length > 0 && (
+        <section class="insert ruled" aria-labelledby="dive-log">
+          <h2 id="dive-log">Dive log</h2>
+          <table>
+            <thead>
+              <tr><th scope="col">Site</th><th scope="col">Max depth</th><th scope="col">Date</th></tr>
+            </thead>
+            <tbody>
+              {dives.map((dive) => (
+                <tr><td>{dive.site}</td><td>{dive.depth} m</td><td>{day(dive.date)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {divePhoto?.photo && <Photo src={divePhoto.photo} alt={divePhoto.alt!} />}
+        </section>
+      )
+    }
+    {
+      watching.length > 0 && (
+        <section aria-labelledby="now-showing">
+          <h2 id="now-showing">Now showing</h2>
+          <ul class="tickets">
+            {watching.map((show) => (
+              <li><span>{show.kind === 'film' ? 'Film' : 'TV series'}</span> <strong>{show.title}</strong></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      books.length > 0 && (
+        <section class="insert ruled" aria-labelledby="reading-log">
+          <h2 id="reading-log">Reading log</h2>
+          <table>
+            <thead>
+              <tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col">Rating</th></tr>
+            </thead>
+            <tbody>
+              {books.map((book) => (
+                <tr><td>{book.title}</td><td>{book.author}</td><td>{book.rating}/5</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )
+    }
+  </div>
 </Notebook>

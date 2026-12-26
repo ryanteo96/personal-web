@@ -1,0 +1,7 @@
+[
+  { "id": "berlin-2026", "name": "Berlin Marathon", "date": "2026-09-27", "distance": "Full marathon", "headline": true },
+  { "id": "boom-run-2026", "name": "BOOM Run Putrajaya", "date": "2026-09-13", "distance": "30 km", "time": "2:51:59" },
+  { "id": "half-2026", "date": "2026", "distance": "21 km", "time": "2:19:54" },
+  { "id": "mt-fuji-2025", "name": "Mt. Fuji International Marathon", "date": "2025-12-14", "distance": "Full marathon", "time": "5:50:54" },
+  { "id": "half-2024", "date": "2024", "distance": "Half marathon", "time": "2:18:44" }
+]

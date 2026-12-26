@@ -1,0 +1,27 @@
+---
+// A taped photo, sized and converted at build.
+import { Picture } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+  /** For the photo likely to be the largest paint. */
+  eager?: boolean;
+}
+
+const { src, alt, caption, eager } = Astro.props;
+---
+
+<figure class="photo">
+  <Picture
+    src={src}
+    alt={alt}
+    formats={['avif', 'webp']}
+    widths={[240, 480, 720].filter((width) => width <= src.width)}
+    sizes="(max-width: 760px) 80vw, 240px"
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+  />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
