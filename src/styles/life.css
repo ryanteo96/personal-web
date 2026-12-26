@@ -43,3 +43,11 @@
     radial-gradient(circle at 100% 50%, transparent 8px, var(--tape) 8.5px) right / 51% 100% no-repeat;
 }
 .life .tickets span { font: 11px var(--mono); text-transform: uppercase; }
+
+/* scripts/scroll.ts holds the book here: no taller than the screen, with the rest overflowing to slide up. */
+.hold.pinned { display: flow-root; max-height: 100vh; }
+
+/* Arriving on desktop, the items have yet to be taped on. */
+@media (min-width: 761px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .curl-fresh .life :is(.photos .photo, .passport li, .tickets li, .insert) { opacity: 0; }
+}
