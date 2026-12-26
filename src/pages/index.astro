@@ -5,7 +5,7 @@ import Aside from '../components/Aside.astro';
 import Stamp from '../components/Stamp.astro';
 import { cv } from '../cv';
 import Notebook from '../layouts/Notebook.astro';
-import { pages } from '../site';
+import { pages, profiles, tools } from '../site';
 
 // The photo Slot: save a photo as src/assets/portrait.jpg (or png, webp) to fill it.
 const [portrait] = Object.values(
@@ -17,9 +17,33 @@ const teasers: Record<string, string> = {
   '/life/': 'Marathons, from Mt. Fuji to Berlin.',
   '/contact/': 'A postcard for hiring, freelance work or a hello.',
 };
+
+// Structured data for search engines: the site's name, and who Home is about.
+const home = new URL('/', Astro.site).href;
+const person = `${home}#ryan-teo`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'Ryan Teo', url: home },
+    {
+      '@type': 'ProfilePage',
+      url: home,
+      mainEntity: {
+        '@type': 'Person',
+        '@id': person,
+        name: 'Ryan Teo',
+        url: home,
+        jobTitle: 'Senior Software Engineer',
+        knowsAbout: tools,
+        sameAs: profiles.map(({ href }) => href),
+      },
+    },
+  ],
+};
 ---
 
 <Notebook title="Home" description="Ryan Teo is a senior software engineer in Malaysia who builds full stack web apps.">
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <div slot="verso" class="hero">
     <h1><span>Ryan Teo</span></h1>
     <p class="role">Senior Software Engineer</p>
