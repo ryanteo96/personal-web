@@ -15,8 +15,10 @@ test('with only the run log, nothing pins', async ({ page }) => {
 test.describe('with every section filled', () => {
   test.use({ baseURL: filled });
 
-  test('desktop holds the book while items tape on, each one on screen', async ({ page }) => {
+  // The short window is where the book is much taller than the screen, so items can leave the top early.
+  for (const height of [720, 600]) test(`desktop holds the book while items tape on, each one on screen (${height}px tall)`, async ({ page }) => {
     desktopOnly();
+    await page.setViewportSize({ width: height === 600 ? 800 : 1280, height });
     await page.goto('/life/');
     await expect(page.locator('.pin-spacer')).toHaveCount(1);
     expect(Math.max(...(await opacities(page)))).toBe(0);
