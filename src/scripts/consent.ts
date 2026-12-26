@@ -12,9 +12,12 @@ const slip = document.querySelector<HTMLElement>('.consent');
 
 // Blocked storage throws: the answer then lasts until the page is reloaded.
 let choice: string | null = null;
-try {
-  choice = localStorage.getItem(key);
-} catch {}
+function read() {
+  try {
+    choice = localStorage.getItem(key);
+  } catch {}
+}
+read();
 
 /** The footer button that reopened the slip, to hand focus back to. */
 let opener: HTMLElement | undefined;
@@ -79,7 +82,12 @@ if (id && slip) {
   });
   // Fires on first load and after each turn has landed.
   document.addEventListener('astro:page-load', () => {
-    if (choice !== 'granted') return;
+    // Another tab may have changed the answer since this one loaded.
+    read();
+    if (choice !== 'granted') {
+      if (window.gtag) stop();
+      return;
+    }
     start();
     view();
   });

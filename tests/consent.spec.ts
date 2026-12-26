@@ -59,6 +59,21 @@ test('after Accept, each page counts once, and the choice can be taken back', as
   expect(await page.evaluate(() => document.cookie)).not.toContain('_ga');
 });
 
+test('declining in one tab stops page views in another that is already open', async ({ page, context }) => {
+  await page.goto('/');
+  await slip(page).getByRole('button', { name: 'Accept' }).click();
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect.poll(() => views(other)).toEqual(['/']);
+
+  await page.getByRole('button', { name: 'Analytics choice' }).click();
+  await slip(page).getByRole('button', { name: 'Decline' }).click();
+  await other.bringToFront();
+  await turnTo(other, 'Experience', '/experience/');
+  await expect.poll(() => other.evaluate(() => (window as any)['ga-disable-G-TEST000000'])).toBe(true);
+  expect(await views(other)).toEqual(['/']);
+});
+
 test('the slip comes first by keyboard, passes axe and lets focus leave', async ({ page }) => {
   await page.goto('/');
   await expect(slip(page)).toBeVisible();
