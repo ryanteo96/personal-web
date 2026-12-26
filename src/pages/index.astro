@@ -1,8 +1,65 @@
 ---
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import Aside from '../components/Aside.astro';
+import Stamp from '../components/Stamp.astro';
 import Notebook from '../layouts/Notebook.astro';
+import { pages } from '../site';
+
+// The photo Slot: save a photo as src/assets/portrait.jpg (or png, webp) to fill it.
+const [portrait] = Object.values(
+  import.meta.glob<ImageMetadata>('../assets/portrait.{jpg,jpeg,png,webp}', { eager: true, import: 'default' }),
+);
+
+const teasers: Record<string, string> = {
+  '/experience/': 'Where I have worked, what I studied and the tools I use.',
+  '/life/': 'Marathons, from Mt. Fuji to Berlin.',
+  '/contact/': 'A postcard for hiring, freelance work or a hello.',
+};
 ---
 
 <Notebook title="Home" description="Ryan Teo is a senior software engineer in Malaysia who builds full stack web apps.">
-  <h1 slot="verso">Ryan Teo</h1>
-  <p slot="verso">Senior Software Engineer</p>
+  <div slot="verso" class="hero">
+    <h1><span>Ryan Teo</span></h1>
+    <p class="role">Senior Software Engineer</p>
+    <Aside>and runs the odd marathon</Aside>
+  </div>
+  <div slot="verso" class="slip">
+    <dl>
+      <div><dt>Currently</dt><dd>Senior Software Engineer at InsiderSecurity</dd></div>
+      <div><dt>Based in</dt><dd>Malaysia, GMT+8</dd></div>
+    </dl>
+    <Stamp>Open for<br />freelance</Stamp>
+  </div>
+
+  <section class="about">
+    <h2>About</h2>
+    <div>
+      <p>
+        I build full stack web apps, from HR and payroll systems to the frontend of a cybersecurity product. I'm based
+        in Malaysia (GMT+8). I like to own a piece of work, from its first version to long after launch. Away from the
+        keyboard I run marathons, and <a href="/life/">Life</a> keeps the log.
+      </p>
+      {
+        portrait && (
+          <Picture class="portrait" src={portrait} alt="Ryan Teo" formats={['avif', 'webp']} widths={[180, 360, 540]} sizes="180px" loading="eager" />
+        )
+      }
+    </div>
+  </section>
+  <section>
+    <h2>Freelance services</h2>
+    <ul>
+      <li>Full stack web apps (Django, Vue, React)</li>
+      <li>Internal and back-office tools (HR, payroll)</li>
+      <li>Marketing and portfolio sites</li>
+    </ul>
+    <p><a href="/contact/">Ask about a project</a></p>
+  </section>
+  <section>
+    <h2>Contents</h2>
+    <ol>
+      {pages.slice(1).map(({ href, label }) => <li><a href={href}>{label}</a> <span>{teasers[href]}</span></li>)}
+    </ol>
+  </section>
 </Notebook>

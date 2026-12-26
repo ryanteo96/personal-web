@@ -1,0 +1,37 @@
+/* Imported by the layout, not the page: the turning sheet needs it before Home has loaded. */
+
+/* The name is sized from its Page, so it never reaches the spine. */
+.hero { container-type: inline-size; }
+.hero h1 { overflow: clip; font-size: min(20cqw, 98px); line-height: 1.1; white-space: nowrap; }
+.hero h1 span { display: block; }
+.role { margin: 8px 0 0; font-size: 20px; font-weight: 600; }
+
+/* The filled-in log form, on its own slip. */
+.slip { margin-top: 48px; padding: 10px 20px 20px; background: var(--grain), #fcfaf3; box-shadow: 1px 1px 2px rgb(40 25 5 / 0.28), 4px 7px 14px rgb(40 25 5 / 0.18); transform: rotate(-0.6deg); }
+.slip dl { margin: 0; }
+.slip dl div { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #b5ad9b; }
+.slip dt { flex: none; width: 88px; font: 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #5e5a50; }
+.slip dd { margin: 0; font: 500 24px/1.2 var(--hand); color: var(--pencil); }
+/* Left of the slip: it presses in from 1.9 times its size, which would widen a phone from the right edge. */
+.slip .stamp { margin-left: 8px; }
+
+.leaf h2 { margin: 28px 0 8px; font: 400 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.leaf section:first-child h2 { margin-top: 0; }
+.leaf section :is(p, ul, ol) { margin: 0 0 8px; line-height: 1.5; }
+.leaf section :is(ul, ol) { padding-left: 20px; }
+.leaf section a { color: var(--pencil); font-weight: 600; }
+.about > div { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.about p { flex: 1 1 200px; }
+/* Taped in. The picture element itself holds no box. */
+.about picture { position: relative; flex: none; padding: 8px 8px 28px; background: #fcfaf4; box-shadow: 1px 1px 2px rgb(40 25 5 / 0.3), 7px 11px 20px rgb(40 25 5 / 0.3); transform: rotate(2.5deg); }
+.about picture::before { content: ''; position: absolute; top: -12px; left: calc(50% - 35px); width: 70px; height: 22px; background: var(--tape); opacity: 0.85; transform: rotate(-4deg); }
+.portrait { display: block; width: 164px; height: auto; }
+
+/* The name is painted from the first frame, part risen behind its mask, and needs no script. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1 span { animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  /* The sheet arriving in a turn holds the starting pose, so landing carries straight on. */
+  .curl-fresh .hero h1 span { translate: 0 55%; }
+}
+.curl .hero h1 span { animation: none; }
+@keyframes hero-rise { from { translate: 0 55%; } }

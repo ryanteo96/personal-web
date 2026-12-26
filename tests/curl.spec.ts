@@ -72,8 +72,9 @@ test('back during a turn abandons it', async ({ page }) => {
   await tab(page, 'Life').click();
   await expect(curl(page)).toHaveCount(1);
   await page.goBack();
+  // The URL is already `/` before Home is in, so wait for its own h1, not a copy on the turning sheet.
+  await expect(page.locator('.book > .spread > .page h1')).toHaveText('Ryan Teo');
   await arrived(page, '/');
-  await expect(page.locator('h1')).toHaveText('Ryan Teo');
   await tab(page, 'Contact').click();
   await arrived(page, '/contact/');
 });
