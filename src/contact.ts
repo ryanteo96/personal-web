@@ -35,7 +35,14 @@ async function deliver({ DB, RESEND_API_KEY, CONTACT_TO }: Env, message: Message
     if (!RESEND_API_KEY || !CONTACT_TO) throw new Error('RESEND_API_KEY or CONTACT_TO is not set');
     const response = await fetcher('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { authorization: `Bearer ${RESEND_API_KEY}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${RESEND_API_KEY}`,
+        'content-type': 'application/json',
+        // If Resend took an earlier try that looked failed here, a repeat is not sent again.
+        // shortcut: Resend forgets a key after 24 hours, so a later daily re-send can still duplicate;
+        // record the attempt in D1 if that ever happens.
+        'idempotency-key': `contact-message-${message.id}`,
+      },
       body: JSON.stringify({
         // Resend's own sender, which may only write to the account's address. There is no custom domain.
         from: 'Notebook <onboarding@resend.dev>',
