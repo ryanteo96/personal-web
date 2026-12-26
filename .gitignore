@@ -6,5 +6,6 @@ dist-filled/
 playwright-report/
 test-results/
 .env*
+.dev.vars*
 .DS_Store
 .wrangler/

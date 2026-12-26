@@ -6,5 +6,11 @@ export const pages = [
   { href: '/contact/', label: 'Contact', tab: '#D3A287' },
 ];
 
-/** Footer links. */
-export const profiles = [{ href: 'https://github.com/ryanteo96', label: 'GitHub' }];
+/** Ryan's LinkedIn profile address. While it is empty, no LinkedIn link shows. */
+export const linkedin: string = '';
+
+/** Footer and Contact links. */
+export const profiles = [
+  ...(linkedin ? [{ href: linkedin, label: 'LinkedIn' }] : []),
+  { href: 'https://github.com/ryanteo96', label: 'GitHub' },
+];

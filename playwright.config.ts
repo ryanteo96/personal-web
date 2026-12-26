@@ -14,7 +14,14 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { baseURL: site },
   webServer: [
-    { command: `${preview} --port ${port}`, url: site },
+    {
+      // Not `npm run preview`, which serves whichever folder was built last. This runs the Worker
+      // with a local D1 database.
+      command:
+        `npx wrangler d1 migrations apply DB --local && ` +
+        `npx wrangler dev -c dist/server/wrangler.json --persist-to .wrangler/state --port ${port} --inspector-port 0`,
+      url: site,
+    },
     {
       command: `npx astro build --outDir dist-filled && ${preview} --port ${port + 1} --outDir dist-filled`,
       url: filled,

@@ -1,0 +1,163 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Page } from '@playwright/test';
+import { contact, type Env } from '../src/contact';
+import { linkedin } from '../src/site';
+
+const valid = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+  about: 'Hiring',
+  message: 'Hello\r\nthere',
+  'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
+};
+
+/** Runs the endpoint's code with a stand-in database and Turnstile. */
+async function send({
+  fields = {} as Record<string, string>,
+  url = 'http://localhost/api/contact',
+  secret = undefined as string | undefined,
+  human = true,
+  saves = true,
+} = {}) {
+  const rows: string[][] = [];
+  const env: Env = {
+    TURNSTILE_SECRET: secret,
+    DB: {
+      prepare: () => ({
+        bind: (...values) => ({
+          run: async () => {
+            if (!saves) throw new Error('D1 is down');
+            rows.push(values);
+          },
+        }),
+      }),
+    },
+  };
+  const fetcher = async () => Response.json({ success: human });
+  const request = new Request(url, { method: 'POST', body: new URLSearchParams({ ...valid, ...fields }) });
+  const response = await contact(request, env, fetcher);
+  return { status: response.status, body: await response.json(), rows };
+}
+
+test.describe('the endpoint', () => {
+  test.skip(({ isMobile }) => isMobile, 'no browser involved');
+
+  test('saves a valid message', async () => {
+    const { status, rows } = await send();
+    expect(status).toBe(200);
+    expect(rows).toEqual([['Ada Lovelace', 'ada@example.com', 'Hiring', 'Hello\nthere']]);
+  });
+
+  test('refuses invalid fields', async () => {
+    const invalid: Record<string, string>[] = [
+      { name: '  ' },
+      { name: 'a'.repeat(101) },
+      { name: 'Ada\nBcc: someone' },
+      { email: 'ada' },
+      { email: `${'a'.repeat(250)}@example.com` },
+      { about: 'Spam' },
+      { message: '' },
+      { message: 'a'.repeat(4001) },
+    ];
+    for (const fields of invalid) {
+      const { status, rows } = await send({ fields });
+      expect(status, JSON.stringify(fields).slice(0, 60)).toBe(400);
+      expect(rows).toEqual([]);
+    }
+  });
+
+  test('saves nothing when the Turnstile check fails or is missing', async () => {
+    for (const options of [{ human: false }, { fields: { 'cf-turnstile-response': '' } }]) {
+      const { status, rows } = await send(options);
+      expect(status).toBe(403);
+      expect(rows).toEqual([]);
+    }
+  });
+
+  test('says so when the save fails', async () => {
+    expect(await send({ saves: false })).toMatchObject({ status: 500, body: { error: "Your message wasn't saved." } });
+  });
+
+  test('refuses on the live site without a real secret', async () => {
+    const url = 'https://personal-web.ryanteo96.workers.dev/api/contact';
+    for (const secret of [undefined, '1x0000000000000000000000000000000AA']) {
+      const { status, rows } = await send({ url, secret });
+      expect(status).toBe(503);
+      expect(rows).toEqual([]);
+    }
+    expect((await send({ url, secret: 'a-real-secret' })).status).toBe(200);
+  });
+});
+
+async function write(page: Page) {
+  await page.goto('/contact/');
+  await page.getByLabel('From').fill('Ada Lovelace');
+  await page.getByLabel('Reply to').fill('ada@example.com');
+  await page.getByLabel('About').selectOption('Freelance project');
+  await page.getByLabel('Message').fill('Hello there');
+}
+const submit = (page: Page) => page.getByRole('button', { name: 'Stamp and send' }).click();
+// The widget puts its token in the form once it is done.
+const checked = (page: Page) => expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/./, { timeout: 20_000 });
+
+test('a postcard is checked, saved in D1 and stamped', async ({ page }) => {
+  await write(page);
+  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await checked(page);
+  await submit(page);
+  await expect(page.getByRole('status')).toHaveText("Sent. I'll reply within 2 working days.");
+  await expect(page.locator('.sent .stamp')).toBeVisible();
+  await expect(page.getByLabel('Message')).toHaveValue('');
+
+  const rows = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', 'SELECT name, about, emailed FROM messages'],
+    { encoding: 'utf8' },
+  );
+  expect(JSON.parse(rows)[0].results).toContainEqual({ name: 'Ada Lovelace', about: 'Freelance project', emailed: 0 });
+});
+
+test('a failed save keeps the message and points to LinkedIn', async ({ page }) => {
+  await page.route('**/api/contact', (route) =>
+    route.fulfill({ status: 500, json: { error: "Your message wasn't saved." } }),
+  );
+  await write(page);
+  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await checked(page);
+  await submit(page);
+  await expect(page.getByRole('status')).toContainText("Your message wasn't saved.");
+  await expect(page.getByRole('status')).toContainText('LinkedIn');
+  if (linkedin) await expect(page.getByRole('status').getByRole('link')).toHaveAttribute('href', linkedin);
+  await expect(page.getByLabel('Message')).toHaveValue('Hello there');
+  await expect(page.locator('.sent')).toBeHidden();
+});
+
+test('Turnstile loads only once the form is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 200 });
+  const asked: string[] = [];
+  page.on('request', (request) => request.url().includes('challenges.cloudflare.com') && asked.push(request.url()));
+  await page.goto('/contact/');
+  await page.waitForLoadState('networkidle');
+  expect(asked).toEqual([]);
+  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+});
+
+test('the postcard works after a page turn, and no email address is shown', async ({ page }) => {
+  await page.goto('/life/');
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Contact' }).click();
+  await expect(page.locator('.curl')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Stamp and send' })).toBeEnabled();
+  expect(await page.content()).not.toMatch(/mailto:|ryanteo\w*@/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('a blocked Turnstile is asked for once, and the postcard says so', async ({ page }) => {
+  let asked = 0;
+  await page.route('https://challenges.cloudflare.com/**', (route) => (asked++, route.abort()));
+  await page.goto('/contact/');
+  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('status')).toContainText("didn't load");
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
+});
