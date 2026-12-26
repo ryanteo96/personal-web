@@ -1,0 +1,25 @@
+/* A paper note over the bottom left corner. Fixed, so showing it moves nothing. */
+.consent { position: fixed; z-index: 11; left: 16px; bottom: 16px; width: min(320px, 100% - 32px); max-height: calc(100svh - 32px); overflow: auto; padding: 16px 18px; background: var(--grain), var(--paper); box-shadow: 2px 3px 4px rgb(0 0 0 / 0.35), 8px 14px 28px rgb(0 0 0 / 0.4); font-size: 14px; line-height: 1.45; }
+.consent[hidden] { display: none; }
+.consent h2 { margin: 0; font-size: 17px; }
+.consent p { margin: 6px 0 12px; }
+.consent div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.consent button { min-height: 44px; border: 1px solid var(--ink); border-radius: 4px; background: transparent; font: 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.consent button:focus-visible, .consent:focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
+footer button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+footer button:focus-visible { outline: 2px solid #ece5d6; outline-offset: 3px; }
+/* Room to scroll the footer, and whatever has focus, out from under the slip.
+   Not scroll-padding: the router refocuses the tab, which would then scroll the arriving page. */
+html:has(.consent:not([hidden])) :is(main, footer) :is(a, input, select, textarea, button) { scroll-margin-bottom: 240px; }
+body:has(.consent:not([hidden])) { padding-bottom: 240px; }
+
+/* Above the tab strip. */
+@media (max-width: 760px) {
+  .consent { left: 10px; bottom: calc(64px + env(safe-area-inset-bottom)); width: calc(100% - 20px); max-height: calc(100svh - 90px); }
+  html:has(.consent:not([hidden])) :is(main, footer) :is(a, input, select, textarea, button) { scroll-margin-bottom: calc(280px + env(safe-area-inset-bottom)); }
+  body:has(.consent:not([hidden])) { padding-bottom: calc(280px + env(safe-area-inset-bottom)); }
+}
+
+@media (scripting: none) {
+  footer button { display: none; }
+}
