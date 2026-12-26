@@ -5,6 +5,8 @@
 .hero h1 { overflow: clip; font-size: min(20cqw, 98px); line-height: 1.1; white-space: nowrap; }
 .hero h1 span { display: block; }
 .role { margin: 8px 0 0; font-size: 20px; font-weight: 600; }
+.take-cv { margin: 16px 0 0; }
+.take-cv a { color: var(--pencil); font-weight: 600; }
 
 /* The filled-in log form, on its own slip. */
 .slip { margin-top: 48px; padding: 10px 20px 20px; background: var(--grain), #fcfaf3; box-shadow: 1px 1px 2px rgb(40 25 5 / 0.28), 4px 7px 14px rgb(40 25 5 / 0.18); transform: rotate(-0.6deg); }

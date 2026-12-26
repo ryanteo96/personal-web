@@ -17,6 +17,11 @@
 .field dt { color: #5e5a50; text-transform: uppercase; letter-spacing: 0.06em; }
 .field dd { margin: 0; }
 
+/* The back pocket, with the CV poking out of it. */
+.pocket { position: relative; display: flex; align-items: center; justify-content: center; height: 128px; margin-top: 64px; border-radius: 6px 6px 0 0; background: var(--grain), #b48a5a; box-shadow: 0 -3px 10px rgb(40 30 10 / 0.25), 4px 6px 12px rgb(40 25 5 / 0.25); font: 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: #2a1e10; }
+.pocket::before { content: ''; position: absolute; bottom: 100%; left: 24px; width: 45%; height: 28px; background: #fcfaf3; box-shadow: 1px -1px 3px rgb(40 25 5 / 0.25); transform: rotate(-2deg); transform-origin: bottom left; }
+.pocket:hover { text-decoration: underline; }
+
 /* Drops the baselines onto the rules. */
 .page:has(> .timeline) { padding-top: 42px; }
 h2.section { position: relative; top: 10px; }

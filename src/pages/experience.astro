@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { cv } from '../cv';
 import Notebook from '../layouts/Notebook.astro';
 
 // Newest first.
@@ -44,4 +45,11 @@ const tools = ['Vue 3', 'TypeScript', 'Nuxt', 'React', 'Python', 'Django', 'Node
     <dt>Tools</dt>
     <dd>{tools.join('\u00a0· ')}</dd>
   </dl>
+  {
+    cv && (
+      <a class="pocket" {...cv}>
+        Back pocket · Download CV
+      </a>
+    )
+  }
 </Notebook>
