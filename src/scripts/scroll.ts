@@ -37,9 +37,6 @@ function setUp() {
   page.add(desktop, () => {
     const hold = document.querySelector<HTMLElement>('.hold')!;
     const book = hold.querySelector<HTMLElement>('.book')!;
-    // Top to bottom across both pages, so each is on screen when its turn comes.
-    const top = (element: Element) => element.getBoundingClientRect().top;
-    const order = [...found].sort((a, b) => top(a) - top(b));
     hold.classList.add('pinned');
     const timeline = gsap.timeline({
       scrollTrigger: {
@@ -48,15 +45,20 @@ function setUp() {
         // Already around it, so pinning moves nothing and the focused tab keeps its focus.
         pinSpacer: hold.parentElement!,
         start: 'top top',
-        end: `+=${Math.min(2000, order.length * 200)}`,
+        end: `+=${Math.min(2000, found.length * 200)}`,
         scrub: 1,
         invalidateOnRefresh: true,
       },
     });
-    order.forEach((item, i) => timeline.from(item, { ...tape, duration: 1 }, i * 0.6));
+    // Each tapes on at its own depth down the book, which the slide below has not yet carried off the screen.
+    const span = (found.length - 1) * 0.6;
+    const top = (element: Element) => element.getBoundingClientRect().top;
+    // All measured first, because from() lifts an item as soon as it is added.
+    const depths = found.map((item) => (top(item) - top(book)) / book.offsetHeight);
+    found.forEach((item, i) => timeline.from(item, { ...tape, duration: 1 }, depths[i] * span));
     // A book taller than the screen slides up as it is held.
     const hidden = () => Math.min(0, innerHeight - book.offsetTop - book.offsetHeight - 24);
-    const slide = { ease: 'none', duration: timeline.duration() };
+    const slide = { ease: 'none', duration: span + 1 };
     timeline.to(book, { y: hidden, ...slide }, 0);
     // The tabs ride the book, so they slide back by as much to stay on screen.
     timeline.to(book.querySelector('.tabs'), { y: () => -hidden(), ...slide }, 0);
