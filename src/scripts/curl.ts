@@ -319,7 +319,9 @@ document.addEventListener('astro:before-preparation', (event) => {
     // Book order decides the way the page turns, so going back is the same turn in reverse.
     const a = order(from.pathname);
     const b = order(to.pathname);
-    const forward = a < 0 || b < 0 ? event.direction !== 'back' : b > a;
+    // Only the tabbed pages share the two-page geometry the curl assumes; the 404 cover is full width.
+    if (a < 0 || b < 0) return;
+    const forward = b > a;
 
     turning = true;
     signal.addEventListener('abort', () => (turning = false));
