@@ -3,7 +3,10 @@
   // Must match the Worker's name in the Cloudflare dashboard.
   "name": "personal-web",
   "compatibility_date": "2026-12-25",
-  // Pages are static files. The Astro adapter adds the Worker, which runs for the contact endpoint only.
+  // Pages are static files. The Worker runs for the contact endpoint and the daily job only.
+  "main": "./src/worker.ts",
+  // Daily at 09:00 in Malaysia: re-send unsent messages, delete old ones.
+  "triggers": { "crons": ["0 1 * * *"] },
   "assets": { "directory": "./dist/client" },
   // Contact messages. Tables come from migrations/.
   // `database_id` is added once the database exists in Cloudflare.
