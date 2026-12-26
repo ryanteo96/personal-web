@@ -1,0 +1,26 @@
+/* Imported by the layout, not the page: the curl draws the arriving page before its own styles load.
+   Every line box is a multiple of 32px, so the text stays on the ruled paper. */
+.spread > .page > h1.work, .curl h1.work { margin: 0 0 32px; font-size: clamp(34px, 5vw, 60px); line-height: 64px; }
+
+/* The timeline: a red margin line with a dot for each entry. */
+.timeline { margin: 0; padding: 0; list-style: none; }
+.timeline li { position: relative; padding: 0 0 32px 24px; border-left: 1px solid rgb(200 67 43 / 0.55); }
+.timeline li::before { content: ''; position: absolute; top: 11px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+.timeline :is(h2, h3, p) { margin: 0; font-size: 17px; line-height: 32px; }
+.timeline :is(h2, h3) { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.timeline .when { font: 13px/32px var(--mono); color: #5e5a50; }
+
+.leaf h2.section { margin: 0; font: 700 32px/64px var(--print); letter-spacing: -0.02em; text-transform: none; }
+.section + .timeline { margin-top: 32px; }
+
+.field { display: flex; gap: 16px; margin: 32px 0 0; font: 13px/32px var(--mono); }
+.field dt { color: #5e5a50; text-transform: uppercase; letter-spacing: 0.06em; }
+.field dd { margin: 0; }
+
+/* Drops the baselines onto the rules. */
+.page:has(> .timeline) { padding-top: 42px; }
+h2.section { position: relative; top: 10px; }
+@media (max-width: 760px) {
+  .page:has(> .timeline) { padding-bottom: 22px; } /* 42 + 22 = two lines, so the lower half stays on the rules */
+  h1.work { position: relative; top: 9px; }
+}

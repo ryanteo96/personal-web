@@ -94,12 +94,16 @@ test('a short drag falls back, with no navigation and no history entry', async (
 test('a vertical drag, a link and text at the edge do not turn the page', async ({ page }) => {
   await open(page);
   await (await drag(page, await edge(page, 'right'), -10, -200))();
-  const { x, y } = await edge(page, 'right');
+  const { x } = await edge(page, 'right');
   await page.locator('.leaf').evaluate((leaf) => {
     leaf.style.padding = '0';
     leaf.innerHTML = '<p style="height:100%;margin:0">text to the edge <a href="#x" style="display:block;height:100%">link</a></p>';
   });
-  await page.mouse.click(x, y);
+  // Click where the link landed: a phone's lower half can start below the screen.
+  const link = page.locator('.leaf a');
+  await link.evaluate((a) => a.scrollIntoView({ block: 'center' }));
+  const box = (await link.boundingBox())!;
+  await page.mouse.click(x, box.y + box.height / 2);
   await expect(page).toHaveURL('/experience/#x');
   await expect(curl(page)).toHaveCount(0);
 });
