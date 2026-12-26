@@ -102,6 +102,21 @@ test('any other internal link moves focus to the new page h1', async ({ page }) 
   await expect(page.locator('h1')).toBeFocused();
 });
 
+test('leaving a page outside the tabs does not curl', async ({ page }) => {
+  const home = await (await page.request.get('/')).text();
+  await page.route('**/elsewhere/', (route) => route.fulfill({ contentType: 'text/html', body: home }));
+  await open(page, '/elsewhere/');
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.curl')) Object.assign(window, { curled: true });
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await tab(page, 'Life').click();
+  await arrived(page, '/life/');
+  expect(await sameDocument(page)).toBe(true);
+  expect(await page.evaluate(() => 'curled' in window)).toBe(false);
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
