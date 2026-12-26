@@ -62,6 +62,9 @@ function buildCurl(spread: HTMLElement, next: Element, forward: boolean) {
   const back = sheet(face(phone && forward ? spread : next, other), 0);
   back.classList.add('curl-back');
   if (phone && forward) back.classList.add('curl-bleed');
+  // Faces of the arriving page, whose handwriting and Stamps wait for it to land.
+  under.classList.add('curl-fresh');
+  if (!(phone && forward)) back.classList.add('curl-fresh');
   const gloss = div('curl-strip curl-gloss');
   gloss.style.width = `${W}px`;
   back.append(gloss);

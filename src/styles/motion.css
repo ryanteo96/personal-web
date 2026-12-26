@@ -1,0 +1,22 @@
+/* Asides and Stamps. As written here they are complete, which is what JS off and reduced motion get. */
+.aside { width: max-content; max-width: 100%; margin: 16px 0 0; font: 500 34px/1.15 var(--hand); color: var(--pencil); transform: rotate(-2deg); transform-origin: left; }
+/* 19px bold is "large text", which the red on paper needs for contrast. */
+.stamp { width: max-content; max-width: 100%; margin: 24px 0 0; padding: 10px 14px; border: 3px double var(--red); border-radius: 6px; font: 700 19px/1.1 var(--mono); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; color: var(--red); opacity: 0.88; mix-blend-mode: multiply; transform: rotate(-9deg); }
+
+@media (max-width: 760px) {
+  .aside { font-size: 28px; }
+}
+
+/* scripts/motion.ts matches this query too. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .aside { animation: aside-wipe 1.2s steps(22) backwards; }
+  /* Waits for its press, and shows anyway after 5 s in case the script never arrives. */
+  .stamp { opacity: 0; animation: stamp-show 0s 5s forwards; }
+}
+/* The negative insets leave room for ascenders, descenders and overhang. */
+@keyframes aside-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -10% -20% 0); } }
+@keyframes stamp-show { to { opacity: 0.88; } }
+
+/* On the turning sheet, the page being left stays drawn and the one arriving is still blank. */
+.curl .aside { animation: none; }
+.curl-fresh .aside, .curl-fresh .stamp { visibility: hidden; }
