@@ -125,20 +125,13 @@ test.describe('a finger', () => {
   test('a swipe back folds the paper under the finger, like a swipe forward', async ({ page }) => {
     for (const dx of [-100, 100]) {
       await open(page);
-      const { x, width } = (await page.locator('.spread').boundingBox())!;
+      const { width } = (await page.locator('.spread').boundingBox())!;
       await drag(page, middle, dx);
       // The arriving page is uncovered from the side the finger came from, as far as it has moved.
-      const shown = () =>
-        page
-          .locator('.curl-scene')
-          .first()
-          .evaluate((scene) => {
-            const points = (scene as HTMLElement).style.clipPath.matchAll(/([-\d.]+)px [-\d.]+px/g);
-            return [...points].map((point) => Number(point[1]));
-          });
-      const xs = await shown();
-      if (dx < 0) expect(Math.min(...xs)).toBeCloseTo(x + width + dx, -1);
-      else expect(Math.max(...xs)).toBeCloseTo(x + dx, -1);
+      const crease = await page
+        .locator('.curl-half:has(.curl-scene)')
+        .evaluate((half) => parseFloat((half as HTMLElement).style.transform.split('(')[1]));
+      expect(crease).toBeCloseTo((dx < 0 ? width : 0) + width + dx, -1);
       await expect(page.locator('.curl-bleed')).toBeVisible();
     }
   });
