@@ -7,7 +7,7 @@ export const pages = [
 ];
 
 /** Ryan's LinkedIn profile address. While it is empty, no LinkedIn link shows. */
-export const linkedin: string = '';
+export const linkedin: string = 'https://www.linkedin.com/in/ryanteo96/';
 
 /** Footer and Contact links. */
 export const profiles = [
