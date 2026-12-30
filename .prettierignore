@@ -1,0 +1,15 @@
+# Generated
+dist/
+dist-filled/
+**/.astro/
+.wrangler/
+.lighthouseci/
+playwright-report/
+test-results/
+package-lock.json
+
+# Not formatted
+prototype/
+docs/
+*.md
+.claude/

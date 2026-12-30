@@ -15,7 +15,9 @@ let choice: string | null = null;
 function read() {
   try {
     choice = localStorage.getItem(key);
-  } catch {}
+  } catch {
+    // Keep the answer already held.
+  }
 }
 read();
 
@@ -30,6 +32,7 @@ function start() {
   window.dataLayer = [];
   window.gtag = function () {
     // gtag.js reads the arguments object itself, not a copy of it in an array.
+    // eslint-disable-next-line prefer-rest-params
     window.dataLayer!.push(arguments);
   };
   window.gtag('js', new Date());
@@ -58,7 +61,9 @@ function answer(next: 'granted' | 'denied') {
   choice = next;
   try {
     localStorage.setItem(key, next);
-  } catch {}
+  } catch {
+    // Not saved; `choice` still holds it.
+  }
   slip!.hidden = true;
   opener?.focus();
   opener = undefined;
