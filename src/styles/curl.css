@@ -58,6 +58,7 @@
   position: absolute;
   inset: 0;
   background: rgb(244 240 230 / 0.18);
+  opacity: var(--wash, 1); /* clears as the sheet lands, so the page doesn't darken all at once */
   box-shadow: inset 0 0 14px rgb(0 0 0 / 0.25);
 }
 .curl-bleed > .page {

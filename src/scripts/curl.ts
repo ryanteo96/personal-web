@@ -100,6 +100,14 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     }
   }
   const bottom = top + H;
+  // Under the sheet's lower edge there is no paper to uncover anything, so a page that ends elsewhere fades in.
+  const screenEnd = view.y + innerHeight;
+  let below: HTMLElement | undefined;
+  if (scene && bottom < screenEnd) {
+    below = scene.cloneNode(true) as HTMLElement;
+    below.style.clipPath = polygon(corners(0, bottom - sceneTop, view.w, screenEnd - bottom));
+    overlay.append(below);
+  }
 
   // The corner starts at the bottom of what's on screen, so a long page still shows the curl.
   const seen = innerHeight - box.top - (phone ? 80 : 24);
@@ -138,6 +146,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     const d = Math.hypot(dx, dy);
     shadow.hidden = back.hidden = d < 0.5;
     if (scene) scene.hidden = d < 0.5;
+    if (below) below.hidden = d < 0.5;
     if (d < 0.5) {
       if (front) front.style.clipPath = 'none';
       return;
@@ -171,8 +180,10 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     back.style.transform = `matrix(${a},${b},${c},${e},${tx + mg * n[0]},${ty + mg * n[1]}) translateY(${top}px)`;
     place(gloss, [k - M[0], M[1] - top], Math.atan2(n[1], -n[0]));
     gloss.style.opacity = shadow.style.opacity = `${1 - progress ** 3}`;
+    back.style.setProperty('--wash', `${1 - progress ** 6}`);
 
     if (!scene) return;
+    if (below) below.style.opacity = `${progress}`;
     // The margin beside the paper goes last, as the sheet lands.
     const margin = s * box.left * progress ** 6;
     if (forward) back.style.opacity = `${1 - progress ** 12}`;
@@ -181,7 +192,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     const edge: Point = [-e, c];
     const m: Point = forward ? M : [P[0] + (g * dx) / 2, P[1] + (g * dy) / 2];
     const shown = halfPlane(
-      corners(view.x, view.y, view.w, innerHeight),
+      corners(view.x, view.y, view.w, Math.min(bottom, screenEnd) - view.y),
       [m[0] - margin, m[1]],
       forward ? n : edge,
       1,
