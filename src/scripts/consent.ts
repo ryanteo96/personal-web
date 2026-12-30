@@ -21,6 +21,9 @@ function read() {
 }
 read();
 
+/** The first page view is sent by astro:page-load, so an earlier Accept must not send it too. */
+let loaded = false;
+
 /** The footer button that reopened the slip, to hand focus back to. */
 let opener: HTMLElement | undefined;
 
@@ -75,7 +78,7 @@ function answer(next: 'granted' | 'denied') {
   if (!changed) return;
   if (next === 'denied') return stop();
   start();
-  view();
+  if (loaded) view();
 }
 
 // Without a measurement ID the layout renders no slip, and none of this runs.
@@ -92,6 +95,7 @@ if (id && slip) {
   });
   // Fires on first load and after each turn has landed.
   document.addEventListener('astro:page-load', () => {
+    loaded = true;
     // Another tab may have changed the answer since this one loaded.
     read();
     if (choice !== 'granted') {

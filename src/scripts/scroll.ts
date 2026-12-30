@@ -77,16 +77,19 @@ function setUp() {
 
 setUp();
 
-document.addEventListener('astro:before-swap', () => {
+document.addEventListener('astro:before-swap', (event) => {
   lenis?.stop(); // or a wheel still gliding carries on down the new page
   page?.revert();
+  const { swap } = event;
+  event.swap = () => {
+    swap();
+    // Pinned before the router scrolls, or going back finds the page too short to reach its place.
+    setUp();
+    ScrollTrigger.refresh();
+  };
 });
 
 document.addEventListener('astro:after-swap', () => {
-  setUp();
-  ScrollTrigger.refresh();
-  // Going back, the router scrolled before the pin had made the page this long.
-  if (history.state?.scrollY) scrollTo(0, history.state.scrollY);
   lenis?.start();
   lenis?.resize();
 });
