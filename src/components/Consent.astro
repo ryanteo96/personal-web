@@ -1,0 +1,12 @@
+---
+// First in the page, so keyboard and screen reader users meet it first. It isn't a dialog: nothing is trapped.
+---
+
+<section class="consent" aria-labelledby="consent-title" tabindex="-1" transition:persist hidden>
+  <h2 id="consent-title">May I count your visit?</h2>
+  <p>Google Analytics uses cookies to show me which pages get read. It loads only if you accept.</p>
+  <div>
+    <button type="button" data-consent="granted">Accept</button>
+    <button type="button" data-consent="denied">Decline</button>
+  </div>
+</section>
