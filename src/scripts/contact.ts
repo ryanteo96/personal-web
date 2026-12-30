@@ -38,7 +38,10 @@ function say(form: HTMLFormElement, text: string, offerLinkedIn = false) {
   status.textContent = text;
   if (!offerLinkedIn) return;
   if (!linkedin) return void status.append(' You can find me on LinkedIn instead.');
-  const link = Object.assign(document.createElement('a'), { href: linkedin, textContent: 'LinkedIn' });
+  const link = Object.assign(document.createElement('a'), {
+    href: linkedin,
+    textContent: 'LinkedIn',
+  });
   status.append(' You can reach me on ', link, ' instead.');
 }
 
@@ -63,7 +66,11 @@ document.addEventListener('astro:page-load', () => {
       if (left) return;
       const box = form.querySelector<HTMLElement>('.turnstile')!;
       // The full widget is 300px wide, which a narrow phone doesn't have.
-      widget = turnstile.render(box, { sitekey: siteKey, theme: 'light', size: box.clientWidth < 300 ? 'compact' : 'flexible' });
+      widget = turnstile.render(box, {
+        sitekey: siteKey,
+        theme: 'light',
+        size: box.clientWidth < 300 ? 'compact' : 'flexible',
+      });
     } catch {
       // No retry here: the form is still in view, so observing again would loop while Turnstile is blocked.
       say(form, "The check that you're human didn't load. Reload the page to try again.", true);
@@ -81,7 +88,8 @@ document.addEventListener('astro:page-load', () => {
     event.preventDefault();
     if (button.disabled) return;
     const data = new FormData(form);
-    if (!data.get('cf-turnstile-response')) return say(form, "Still checking that you're human. Try again in a moment.");
+    if (!data.get('cf-turnstile-response'))
+      return say(form, "Still checking that you're human. Try again in a moment.");
     button.disabled = true;
     form.querySelector<HTMLElement>('.sent')!.hidden = true;
     say(form, 'Sending…');

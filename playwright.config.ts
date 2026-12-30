@@ -26,7 +26,11 @@ export default defineConfig({
       command: `npx astro build --outDir dist-filled && ${preview} --port ${port + 1} --outDir dist-filled`,
       url: filled,
       // Any existing file turns the CV links on; see src/cv.ts.
-      env: { LIFE_CONTENT: 'tests/fixtures/life', CV_FILE: 'package.json', PUBLIC_GA_MEASUREMENT_ID: 'G-TEST000000' },
+      env: {
+        LIFE_CONTENT: 'tests/fixtures/life',
+        CV_FILE: 'package.json',
+        PUBLIC_GA_MEASUREMENT_ID: 'G-TEST000000',
+      },
     },
   ],
   projects: [

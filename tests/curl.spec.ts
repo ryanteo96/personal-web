@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name });
+const tab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name });
 const curl = (page: Page) => page.locator('.curl');
 
 // Marks the window, so a full page load (which would lose the mark) can't pass for a router turn.
@@ -40,7 +41,13 @@ test('a turn never widens the page, so phones do not zoom out mid-turn', async (
   const width = await page.evaluate(() => innerWidth);
   await page.evaluate(() => {
     const widest = () => {
-      Object.assign(window, { widest: Math.max((window as any).widest ?? 0, innerWidth, document.documentElement.scrollWidth) });
+      Object.assign(window, {
+        widest: Math.max(
+          (window as any).widest ?? 0,
+          innerWidth,
+          document.documentElement.scrollWidth,
+        ),
+      });
       requestAnimationFrame(widest);
     };
     widest();
@@ -96,7 +103,11 @@ test('a swipe back the browser already animated does not curl again', async ({ p
 
 test('any other internal link moves focus to the new page h1', async ({ page }) => {
   await open(page);
-  await page.locator('.leaf').evaluate((leaf) => leaf.insertAdjacentHTML('beforeend', '<a href="/contact/">Write to me</a>'));
+  await page
+    .locator('.leaf')
+    .evaluate((leaf) =>
+      leaf.insertAdjacentHTML('beforeend', '<a href="/contact/">Write to me</a>'),
+    );
   await page.getByRole('link', { name: 'Write to me' }).click();
   await arrived(page, '/contact/');
   await expect(page.locator('h1')).toBeFocused();
@@ -104,7 +115,9 @@ test('any other internal link moves focus to the new page h1', async ({ page }) 
 
 test('leaving a page outside the tabs does not curl', async ({ page }) => {
   const home = await (await page.request.get('/')).text();
-  await page.route('**/elsewhere/', (route) => route.fulfill({ contentType: 'text/html', body: home }));
+  await page.route('**/elsewhere/', (route) =>
+    route.fulfill({ contentType: 'text/html', body: home }),
+  );
   await open(page, '/elsewhere/');
   await page.evaluate(() => {
     new MutationObserver(() => {
@@ -130,7 +143,9 @@ test.describe('reduced motion', () => {
           const fades = document.getAnimations().map((a) => a.effect as KeyframeEffect);
           Object.assign(window, {
             curled: !!document.querySelector('.curl'),
-            fades: fades.filter((e) => e.pseudoElement?.includes('(root)')).map((e) => e.getTiming().duration),
+            fades: fades
+              .filter((e) => e.pseudoElement?.includes('(root)'))
+              .map((e) => e.getTiming().duration),
           });
         });
         return transition;
@@ -145,19 +160,25 @@ test.describe('reduced motion', () => {
 
 // Turning with JS off is covered in shell.spec.ts.
 
-test('a late swap from an abandoned turn does not end the turn that replaced it', async ({ page }) => {
+test('a late swap from an abandoned turn does not end the turn that replaced it', async ({
+  page,
+}) => {
   await open(page);
   await tab(page, 'Experience').click();
   await arrived(page, '/experience/');
   await page.evaluate(() => {
     const seen = { to: [] as string[], clicked: false };
     Object.assign(window, { seen });
-    document.addEventListener('astro:before-preparation', (event) => seen.to.push((event as any).to.pathname));
+    document.addEventListener('astro:before-preparation', (event) =>
+      seen.to.push((event as any).to.pathname),
+    );
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
       document.startViewTransition = start;
       // Back arrives before the swap: hold the swap until the router has started on it.
-      const back = new Promise((resolve) => document.addEventListener('astro:before-preparation', resolve, { once: true }));
+      const back = new Promise((resolve) =>
+        document.addEventListener('astro:before-preparation', resolve, { once: true }),
+      );
       const transition = start(async () => {
         await back;
         await update();

@@ -24,7 +24,8 @@ read();
 /** The footer button that reopened the slip, to hand focus back to. */
 let opener: HTMLElement | undefined;
 
-const view = () => window.gtag!('event', 'page_view', { page_location: location.href, page_title: document.title });
+const view = () =>
+  window.gtag!('event', 'page_view', { page_location: location.href, page_title: document.title });
 
 function start() {
   Object.assign(window, { [`ga-disable-${id}`]: false });
@@ -37,7 +38,11 @@ function start() {
   };
   window.gtag('js', new Date());
   // Page views are sent here, one per turn, so the automatic one is off.
-  window.gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+  window.gtag('config', id, {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;

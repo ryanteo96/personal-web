@@ -2,9 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { filled } from '../playwright.config';
 
 const items = '.spread > .page .life :is(.photos .photo, .passport li, .tickets li, .insert)';
-const opacities = (page: Page) => page.locator(items).evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
-const toEnd = (page: Page) => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-const allShown = (page: Page) => expect.poll(async () => Math.min(...(await opacities(page)))).toBe(1);
+const opacities = (page: Page) =>
+  page.locator(items).evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+const toEnd = (page: Page) =>
+  page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+const allShown = (page: Page) =>
+  expect.poll(async () => Math.min(...(await opacities(page)))).toBe(1);
 const desktopOnly = () => test.skip(test.info().project.name !== 'desktop');
 
 test('with only the run log, nothing pins', async ({ page }) => {
@@ -16,29 +19,37 @@ test.describe('with every section filled', () => {
   test.use({ baseURL: filled });
 
   // The short window is where the book is much taller than the screen, so items can leave the top early.
-  for (const height of [720, 600]) test(`desktop holds the book while items tape on, each one on screen (${height}px tall)`, async ({ page }) => {
-    desktopOnly();
-    await page.setViewportSize({ width: height === 600 ? 800 : 1280, height });
-    await page.goto('/life/');
-    await expect(page.locator('.pin-spacer')).toHaveCount(1);
-    expect(Math.max(...(await opacities(page)))).toBe(0);
-    const unseen = new Set((await opacities(page)).keys());
-    for (let y = 100; y <= 2000; y += 100) {
-      await page.evaluate((y) => scrollTo(0, y), y);
-      await page.waitForTimeout(1100); // scrub takes 1 s to catch up
-      expect(await page.locator('.hold').evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(0, 1);
-      const onScreen = await page.locator(items).evaluateAll((els) =>
-        els.map((el) => {
-          const box = el.getBoundingClientRect();
-          return Number(getComputedStyle(el).opacity) > 0.5 && box.top < innerHeight && box.bottom > 0;
-        }),
-      );
-      onScreen.forEach((seen, i) => seen && unseen.delete(i));
-    }
-    expect([...unseen]).toEqual([]);
-    await allShown(page);
-    for (const tab of await page.locator('.tabs a').all()) await expect(tab).toBeInViewport({ ratio: 1 });
-  });
+  for (const height of [720, 600])
+    test(`desktop holds the book while items tape on, each one on screen (${height}px tall)`, async ({
+      page,
+    }) => {
+      desktopOnly();
+      await page.setViewportSize({ width: height === 600 ? 800 : 1280, height });
+      await page.goto('/life/');
+      await expect(page.locator('.pin-spacer')).toHaveCount(1);
+      expect(Math.max(...(await opacities(page)))).toBe(0);
+      const unseen = new Set((await opacities(page)).keys());
+      for (let y = 100; y <= 2000; y += 100) {
+        await page.evaluate((y) => scrollTo(0, y), y);
+        await page.waitForTimeout(1100); // scrub takes 1 s to catch up
+        expect(
+          await page.locator('.hold').evaluate((el) => el.getBoundingClientRect().top),
+        ).toBeCloseTo(0, 1);
+        const onScreen = await page.locator(items).evaluateAll((els) =>
+          els.map((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              Number(getComputedStyle(el).opacity) > 0.5 && box.top < innerHeight && box.bottom > 0
+            );
+          }),
+        );
+        onScreen.forEach((seen, i) => seen && unseen.delete(i));
+      }
+      expect([...unseen]).toEqual([]);
+      await allShown(page);
+      for (const tab of await page.locator('.tabs a').all())
+        await expect(tab).toBeInViewport({ ratio: 1 });
+    });
 
   test('a phone scrubs items in without pinning', async ({ page }) => {
     test.skip(test.info().project.name !== 'phone');
@@ -81,7 +92,9 @@ test.describe('with every section filled', () => {
     await expect(page.locator('.curl')).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(/life/);
-    await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - left)).toBeLessThan(10);
+    await expect
+      .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - left))
+      .toBeLessThan(10);
   });
 
   test('nothing that tapes on can take keyboard focus', async ({ page }) => {

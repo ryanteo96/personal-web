@@ -10,7 +10,9 @@ test('no section or photo on Life is empty', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Run log' })).toBeVisible();
   const empty = await page
     .locator('main section, main figure, main table, main ul')
-    .evaluateAll((els) => els.filter((el) => !el.querySelector('p, img, td, li')).map((el) => el.outerHTML));
+    .evaluateAll((els) =>
+      els.filter((el) => !el.querySelector('p, img, td, li')).map((el) => el.outerHTML),
+    );
   expect(empty).toEqual([]);
 });
 
@@ -26,16 +28,28 @@ test.describe('with every section filled', () => {
 
   test('the six sections show in order', async ({ page }) => {
     await page.goto('/life/');
-    await expect(headings(page)).toHaveText(['Run log', 'Photography and travel', 'Passport', 'Dive log', 'Now showing', 'Reading log']);
+    await expect(headings(page)).toHaveText([
+      'Run log',
+      'Photography and travel',
+      'Passport',
+      'Dive log',
+      'Now showing',
+      'Reading log',
+    ]);
   });
 
   test('a run with no name or time still shows', async ({ page }) => {
     await page.goto('/life/');
-    const row = page.getByRole('table', { name: 'Races' }).getByRole('row').filter({ hasText: '21 km' });
+    const row = page
+      .getByRole('table', { name: 'Races' })
+      .getByRole('row')
+      .filter({ hasText: '21 km' });
     await expect(row.getByRole('cell')).toHaveText(['', 'Jul 2029', '21 km', '']);
   });
 
-  test('photos are AVIF and WebP with sizes, and only the headline one loads eagerly', async ({ page }) => {
+  test('photos are AVIF and WebP with sizes, and only the headline one loads eagerly', async ({
+    page,
+  }) => {
     await page.goto('/life/');
     const images = page.locator('main picture img');
     await expect(images).toHaveCount(8);
@@ -49,8 +63,14 @@ test.describe('with every section filled', () => {
 
   test('passes axe and does not scroll sideways', async ({ page }) => {
     await page.goto('/life/');
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
     expect(violations).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
   });
 });

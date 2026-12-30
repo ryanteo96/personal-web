@@ -19,7 +19,8 @@ function halfPlane(points: Point[], m: Point, n: Point, side: 1 | -1) {
   });
 }
 
-const polygon = (points: Point[]) => `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
+const polygon = (points: Point[]) =>
+  `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
 
 function div(className: string, ...children: Node[]) {
   const element = document.createElement('div');
@@ -47,7 +48,14 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean) 
   const face = (from: Element, side: 'verso' | 'leaf') =>
     document.importNode(phone ? from : from.querySelector(`.${side}`)!, true) as HTMLElement;
   const sheet = (element: HTMLElement, left: number) => {
-    Object.assign(element.style, { position: 'absolute', top: '0', left: `${left}px`, width: `${W}px`, height: `${H}px`, minHeight: '0' });
+    Object.assign(element.style, {
+      position: 'absolute',
+      top: '0',
+      left: `${left}px`,
+      width: `${W}px`,
+      height: `${H}px`,
+      minHeight: '0',
+    });
     return element;
   };
   const turning = forward ? 'leaf' : 'verso';
@@ -78,7 +86,12 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean) 
   }
   spread.append(overlay);
 
-  const rect: Point[] = [[x0, 0], [x0 + W, 0], [x0 + W, H], [x0, H]];
+  const rect: Point[] = [
+    [x0, 0],
+    [x0 + W, 0],
+    [x0 + W, H],
+    [x0, H],
+  ];
   const place = (element: HTMLElement, m: Point, angle: number) => {
     element.style.transform = `translate(${m[0]}px,${m[1]}px) rotate(${angle}rad) translateY(-50%)`;
   };
@@ -112,7 +125,10 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean) 
     };
     const [a, b] = squash(-(1 - 2 * n[0] * n[0]), 2 * n[0] * n[1]);
     const [c, e] = squash(-2 * n[0] * n[1], 1 - 2 * n[1] * n[1]);
-    const [tx, ty] = squash(k * (1 - 2 * n[0] * n[0]) + mn * n[0], -2 * k * n[0] * n[1] + mn * n[1]);
+    const [tx, ty] = squash(
+      k * (1 - 2 * n[0] * n[0]) + mn * n[0],
+      -2 * k * n[0] * n[1] + mn * n[1],
+    );
     back.style.transformOrigin = '0 0';
     back.style.transform = `matrix(${a},${b},${c},${e},${tx + mg * n[0]},${ty + mg * n[1]})`;
     place(gloss, [k - M[0], M[1]], Math.atan2(n[1], -n[0]));
@@ -131,7 +147,8 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean) 
 
   // `theta` goes from 0 (flat) to π (turned): the corner swings over the spine.
   const move = (P: Point) => update(bound(P));
-  const swing = (theta: number) => move([W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)]);
+  const swing = (theta: number) =>
+    move([W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)]);
   swing(0);
   document.documentElement.classList.add('turning');
   const remove = () => {
@@ -147,7 +164,14 @@ export type Sheets = ReturnType<typeof buildCurl>;
 export function settle(sheets: Sheets, [x, y]: Point, to: Point, onComplete: () => void) {
   const state = { x, y };
   const onUpdate = () => sheets.move([state.x, state.y]);
-  return gsap.to(state, { x: to[0], y: to[1], duration: 0.35, ease: 'power2.out', onUpdate, onComplete });
+  return gsap.to(state, {
+    x: to[0],
+    y: to[1],
+    duration: 0.35,
+    ease: 'power2.out',
+    onUpdate,
+    onComplete,
+  });
 }
 
 // The whole turn, or the rest of one dragged by hand to `at`.
@@ -155,5 +179,11 @@ export function curl(sheets: Sheets, onComplete: () => void, at?: Point) {
   if (at) return settle(sheets, at, [sheets.W - sheets.s * sheets.W, sheets.C[1]], onComplete);
   const state = { theta: 0 };
   const onUpdate = () => sheets.swing(state.theta);
-  return gsap.to(state, { theta: Math.PI, duration: 0.7, ease: 'power2.inOut', onUpdate, onComplete });
+  return gsap.to(state, {
+    theta: Math.PI,
+    duration: 0.7,
+    ease: 'power2.inOut',
+    onUpdate,
+    onComplete,
+  });
 }

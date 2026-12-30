@@ -26,7 +26,10 @@ function database() {
   return {
     DB: { prepare: (sql: string) => statement(sql) },
     rows: (columns = 'name, email, about, message') =>
-      db.prepare(`SELECT ${columns} FROM messages ORDER BY id`).all().map((row) => Object.values(row)),
+      db
+        .prepare(`SELECT ${columns} FROM messages ORDER BY id`)
+        .all()
+        .map((row) => Object.values(row)),
     add: (name: string, age: string, emailed: number) =>
       db
         .prepare(
@@ -68,9 +71,18 @@ async function send({
   };
   const env: Env = { TURNSTILE_SECRET: secret, DB: saves ? db.DB : broken, ...keys };
   const { emails, fetcher } = services({ human, resend });
-  const request = new Request(url, { method: 'POST', body: new URLSearchParams({ ...valid, ...fields }) });
+  const request = new Request(url, {
+    method: 'POST',
+    body: new URLSearchParams({ ...valid, ...fields }),
+  });
   const response = await contact(request, env, fetcher);
-  return { status: response.status, body: await response.json(), rows: db.rows(), emailed: db.rows('emailed'), emails };
+  return {
+    status: response.status,
+    body: await response.json(),
+    rows: db.rows(),
+    emailed: db.rows('emailed'),
+    emails,
+  };
 }
 
 test.describe('the endpoint', () => {
@@ -84,7 +96,9 @@ test.describe('the endpoint', () => {
 
   test('emails a saved message, to be replied to the visitor', async () => {
     const { emails, emailed } = await send();
-    expect(emails).toEqual([expect.objectContaining({ to: 'owner@example.com', reply_to: 'ada@example.com' })]);
+    expect(emails).toEqual([
+      expect.objectContaining({ to: 'owner@example.com', reply_to: 'ada@example.com' }),
+    ]);
     expect(emailed).toEqual([[1]]);
   });
 
@@ -124,7 +138,10 @@ test.describe('the endpoint', () => {
   });
 
   test('says so when the save fails', async () => {
-    expect(await send({ saves: false })).toMatchObject({ status: 500, body: { error: "Your message wasn't saved." } });
+    expect(await send({ saves: false })).toMatchObject({
+      status: 500,
+      body: { error: "Your message wasn't saved." },
+    });
   });
 
   test('refuses on the live site without a real secret', async () => {
@@ -149,7 +166,10 @@ test.describe('the daily job', () => {
     db.add('new and unsent', '-1 day', 0);
     const { emails, fetcher } = services();
     await daily({ DB: db.DB, ...resendKeys }, fetcher);
-    expect(emails.map((email) => email.subject)).toEqual(['Hiring: old and unsent', 'Hiring: new and unsent']);
+    expect(emails.map((email) => email.subject)).toEqual([
+      'Hiring: old and unsent',
+      'Hiring: new and unsent',
+    ]);
     expect(db.rows('name, emailed')).toEqual([
       ['new and sent', 1],
       ['new and unsent', 1],
@@ -167,13 +187,23 @@ test.describe('the daily job', () => {
       return Response.json({});
     };
     const env: Env = { DB: db.DB, ...resendKeys };
-    await contact(new Request('http://localhost/api/contact', { method: 'POST', body: new URLSearchParams(valid) }), env, fetcher);
+    await contact(
+      new Request('http://localhost/api/contact', {
+        method: 'POST',
+        body: new URLSearchParams(valid),
+      }),
+      env,
+      fetcher,
+    );
     await daily(env, fetcher);
     expect(keys).toEqual(['contact-message-1', 'contact-message-1']);
   });
 
   test('never deletes a message that was not emailed', async () => {
-    for (const [keys, resend] of [[resendKeys, 500], [{}, 200]] as const) {
+    for (const [keys, resend] of [
+      [resendKeys, 500],
+      [{}, 200],
+    ] as const) {
       const db = database();
       db.add('old and unsent', '-13 months', 0);
       await daily({ DB: db.DB, ...keys }, services({ resend }).fetcher);
@@ -195,7 +225,8 @@ async function write(page: Page) {
 }
 const submit = (page: Page) => page.getByRole('button', { name: 'Stamp and send' }).click();
 // The widget puts its token in the form once it is done.
-const checked = (page: Page) => expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/./, { timeout: 20_000 });
+const checked = (page: Page) =>
+  expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/./, { timeout: 20_000 });
 
 test('a postcard is checked, saved in D1 and stamped', async ({ page }) => {
   await write(page);
@@ -208,10 +239,23 @@ test('a postcard is checked, saved in D1 and stamped', async ({ page }) => {
 
   const rows = execFileSync(
     'npx',
-    ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', 'SELECT name, about, emailed FROM messages'],
+    [
+      'wrangler',
+      'd1',
+      'execute',
+      'DB',
+      '--local',
+      '--json',
+      '--command',
+      'SELECT name, about, emailed FROM messages',
+    ],
     { encoding: 'utf8' },
   );
-  expect(JSON.parse(rows)[0].results).toContainEqual({ name: 'Ada Lovelace', about: 'Freelance project', emailed: 0 });
+  expect(JSON.parse(rows)[0].results).toContainEqual({
+    name: 'Ada Lovelace',
+    about: 'Freelance project',
+    emailed: 0,
+  });
 });
 
 test('a failed save keeps the message and points to LinkedIn', async ({ page }) => {
@@ -224,7 +268,8 @@ test('a failed save keeps the message and points to LinkedIn', async ({ page }) 
   await submit(page);
   await expect(page.getByRole('status')).toContainText("Your message wasn't saved.");
   await expect(page.getByRole('status')).toContainText('LinkedIn');
-  if (linkedin) await expect(page.getByRole('status').getByRole('link')).toHaveAttribute('href', linkedin);
+  if (linkedin)
+    await expect(page.getByRole('status').getByRole('link')).toHaveAttribute('href', linkedin);
   await expect(page.getByLabel('Message')).toHaveValue('Hello there');
   await expect(page.locator('.sent')).toBeHidden();
 });
@@ -232,7 +277,10 @@ test('a failed save keeps the message and points to LinkedIn', async ({ page }) 
 test('Turnstile loads only once the form is in view', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 200 });
   const asked: string[] = [];
-  page.on('request', (request) => request.url().includes('challenges.cloudflare.com') && asked.push(request.url()));
+  page.on(
+    'request',
+    (request) => request.url().includes('challenges.cloudflare.com') && asked.push(request.url()),
+  );
   await page.goto('/contact/');
   await page.waitForLoadState('networkidle');
   expect(asked).toEqual([]);
@@ -242,11 +290,18 @@ test('Turnstile loads only once the form is in view', async ({ page }) => {
 
 test('the postcard works after a page turn, and no email address is shown', async ({ page }) => {
   await page.goto('/life/');
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Contact' }).click();
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: 'Contact' })
+    .click();
   await expect(page.locator('.curl')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Stamp and send' })).toBeEnabled();
   expect(await page.content()).not.toMatch(/mailto:|ryanteo\w*@/i);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
 });
 
 test('a blocked Turnstile is asked for once, and the postcard says so', async ({ page }) => {

@@ -16,7 +16,9 @@ test.beforeEach(async ({ context }) => {
 const slip = (page: Page) => page.getByRole('region', { name: 'May I count your visit?' });
 const views = (page: Page) =>
   page.evaluate(() =>
-    (window.dataLayer ?? []).filter((entry) => entry[1] === 'page_view').map((entry) => new URL(entry[2].page_location).pathname),
+    (window.dataLayer ?? [])
+      .filter((entry) => entry[1] === 'page_view')
+      .map((entry) => new URL(entry[2].page_location).pathname),
   );
 const turnTo = async (page: Page, label: string, path: string) => {
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: label }).click();
@@ -24,7 +26,9 @@ const turnTo = async (page: Page, label: string, path: string) => {
   await expect(page.locator('html')).not.toHaveClass(/turning/);
 };
 
-test('nothing is asked of Google while the slip is ignored or after it is declined', async ({ page }) => {
+test('nothing is asked of Google while the slip is ignored or after it is declined', async ({
+  page,
+}) => {
   await page.goto('/');
   await turnTo(page, 'Experience', '/experience/');
   await expect(slip(page)).toBeVisible();
@@ -59,7 +63,10 @@ test('after Accept, each page counts once, and the choice can be taken back', as
   expect(await page.evaluate(() => document.cookie)).not.toContain('_ga');
 });
 
-test('declining in one tab stops page views in another that is already open', async ({ page, context }) => {
+test('declining in one tab stops page views in another that is already open', async ({
+  page,
+  context,
+}) => {
   await page.goto('/');
   await slip(page).getByRole('button', { name: 'Accept' }).click();
   const other = await context.newPage();
@@ -70,7 +77,9 @@ test('declining in one tab stops page views in another that is already open', as
   await slip(page).getByRole('button', { name: 'Decline' }).click();
   await other.bringToFront();
   await turnTo(other, 'Experience', '/experience/');
-  await expect.poll(() => other.evaluate(() => (window as any)['ga-disable-G-TEST000000'])).toBe(true);
+  await expect
+    .poll(() => other.evaluate(() => (window as any)['ga-disable-G-TEST000000']))
+    .toBe(true);
   expect(await views(other)).toEqual(['/']);
 });
 

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('lists the roles newest first, then education and tools, as the spec words them', async ({ page }) => {
+test('lists the roles newest first, then education and tools, as the spec words them', async ({
+  page,
+}) => {
   await page.goto('/experience/');
   await expect(page.locator('main h2, main h3')).toHaveText([
     'Senior Software Engineer, InsiderSecurity',
