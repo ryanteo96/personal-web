@@ -19,6 +19,17 @@ for (const path of paths) {
     expect(violations).toEqual([]);
   });
 
+  // WCAG 1.4.10: no sideways scrolling at 320 CSS px, which is also a 1280px window at 400% zoom.
+  test(`${path} reflows at 320px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.route('https://challenges.cloudflare.com/**', (route) => route.abort());
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  });
+
   // The limits Lighthouse CI can't assert. The rest are in lighthouserc.json.
   test(`${path} meets the image, script and font limits`, async ({ page, baseURL }) => {
     const images: Request[] = [];
