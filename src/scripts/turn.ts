@@ -3,6 +3,7 @@
 import { navigate } from 'astro:transitions/client';
 import { pages } from '../site';
 import { buildCurl, curl, settle, type Point, type Sheets } from './curl';
+import { read } from './fetched';
 import { markPlayed, slash } from './motion';
 import { show, view, viewOf, views } from './paginate';
 import { tapeOn } from './tape';
@@ -33,6 +34,19 @@ function end(turn: Turn) {
   turn.tween?.kill();
   turn.sheets?.remove();
   markTab(location.pathname);
+  if (!turn.signal) next(); // a navigation's waits for astro:page-load
+}
+
+// The last thing asked for during a turn, done once it lands.
+let queued: (() => void) | undefined;
+function next() {
+  const run = queued;
+  queued = undefined;
+  run?.();
+}
+function queue(run: () => void) {
+  queued = run;
+  current?.tween?.hurry(); // so that waiting for it is short
 }
 
 // The tabs persist across pages, so the current one is marked here.
@@ -76,7 +90,8 @@ function open(spread: HTMLElement, to: number) {
 // A turn nobody drags: the page numbers and the arrow keys.
 function flip(step: number) {
   const spread = liveSpread();
-  if (current || spread.closest('.shut')) return;
+  if (spread.closest('.shut')) return;
+  if (current) return queue(() => flip(step));
   const next = target(spread, step);
   if (!next) return;
   if (next.href) return void navigate(next.href, { info: { view: next.to } });
@@ -122,31 +137,15 @@ const grown = new ResizeObserver(refit);
 document.addEventListener(
   'click',
   (event) => {
-    if (
-      /turning|falling/.test(current?.stage ?? '') &&
-      (event.target as Element).closest('a[href]')
-    )
-      event.preventDefault();
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
+    if (!link || !/turning|falling/.test(current?.stage ?? '')) return;
+    event.preventDefault();
+    if (order(link.pathname) >= 0) queue(() => void navigate(link.href));
   },
   { capture: true },
 );
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// The pages a hand may turn to, kept for the visit so the sheet is there as soon as it is pulled.
-const fetched = new Map<string, Promise<string>>();
-function read(href: string) {
-  let html = fetched.get(href);
-  if (!html) {
-    html = fetch(href).then((response) => {
-      if (!response.ok) throw new Error(`${response.status}`);
-      return response.text();
-    });
-    html.catch(() => fetched.delete(href));
-    fetched.set(href, html);
-  }
-  return html;
-}
 
 // A tap on an outer edge turns the page, and so does a drag from there or a finger swiping anywhere.
 document.addEventListener('pointerdown', (down) => {
@@ -182,8 +181,6 @@ document.addEventListener('pointerdown', (down) => {
   )
     return;
   if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
-  if (touch)
-    for (const page of [pages[at - 1], pages[at + 1]]) if (page) read(page.href).catch(() => {});
 
   // A swipe's direction picks the page; a mouse can only pull the edge it holds.
   let step = edge;
@@ -343,6 +340,7 @@ document.addEventListener('astro:before-preparation', (event) => {
   const handed = info?.turn;
   const turn = handed && handed === current ? handed : start('loading');
   turn.signal = event.signal;
+  queued = undefined;
   left.set(entry, view(liveSpread()));
   // Going back or forward lands where that section was left.
   landing =
@@ -401,8 +399,24 @@ document.addEventListener('astro:after-swap', () => {
   entry = history.state?.index ?? 0;
 });
 
+// Find-in-page and a link to a phrase scroll the hidden overflow; turn to that page instead.
+// shortcut: only pages further on, as nothing scrolls back past the start; matters once sections run long.
+document.addEventListener(
+  'scroll',
+  (event) => {
+    const box = event.target as HTMLElement;
+    if (!box.classList?.contains('window') || !box.scrollLeft) return;
+    const spread = box.parentElement!;
+    const to = view(spread) + Math.ceil(box.scrollLeft / spread.clientWidth);
+    box.scrollLeft = 0;
+    if (!current) open(spread, to);
+  },
+  { capture: true },
+);
+
 document.addEventListener('astro:page-load', () => {
   open(liveSpread(), view(liveSpread()));
+  setTimeout(next); // the router is still finishing
   written.disconnect();
   written.observe(liveSpread(), { childList: true, subtree: true, characterData: true });
   grown.disconnect();

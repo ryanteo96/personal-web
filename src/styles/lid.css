@@ -173,7 +173,7 @@
     overflow: hidden;
   }
   .hint {
-    top: calc(var(--y) / 2 + 388px);
+    top: calc(var(--y) / 2 + 50% + 40px); /* clear of the Lid's lower corner */
     inset-inline: 0;
     margin: 0;
     text-align: center;

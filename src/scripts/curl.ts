@@ -262,7 +262,10 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
       ),
     );
     animations[0].onfinish = onComplete;
-    return { kill: () => animations.forEach((animation) => animation.cancel()) };
+    return {
+      kill: () => animations.forEach((animation) => animation.cancel()),
+      hurry: () => animations.forEach((animation) => (animation.playbackRate = 2.5)),
+    };
   }
   // Where the corner is `t` of the way through the turn, from 0 to 1: it swings over the spine.
   const along = (t: number): Point => {
@@ -292,6 +295,7 @@ export function settle(sheets: Sheets, [x, y]: Point, to: Point, onComplete: () 
 
 // The whole turn, for one not dragged.
 export function curl(sheets: Sheets, onComplete: () => void) {
-  const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3);
+  // Quick off the mark: a slow start reads as a slow site, as the corner has to move before the fold shows.
+  const ease = (t: number) => 1 - (1 - t ** 1.6) ** 3;
   return sheets.play((t) => sheets.along(ease(t)), 700, onComplete);
 }

@@ -193,22 +193,6 @@ test.describe('a finger', () => {
     await expect(page).toHaveURL('/experience/');
   });
 
-  test('a tab still answers when a swiped page is slow to load', async ({ page }) => {
-    await open(page);
-    // Read by the swipe, then held when the router asks for it.
-    let requests = 0;
-    await page.route('**/life/', async (route) => {
-      if (++requests === 1) await route.continue();
-    });
-    await (
-      await drag(page, middle, -190)
-    )();
-    await expect.poll(() => requests).toBe(2);
-    await page.waitForTimeout(600); // the sheet lands in 0.35 s
-    await page.locator('.tabs a[href="/contact/"]').click();
-    await landed(page, '/contact/');
-  });
-
   test('a tap that wobbles does not turn the page', async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);
@@ -342,7 +326,7 @@ test('the newest tab wins while a page loads', async ({ page }) => {
   await landed(page, '/contact/');
 });
 
-test('a link under the moving sheet is ignored', async ({ page }) => {
+test('a link under the moving sheet waits for it to land', async ({ page }) => {
   await open(page, '/');
   // Clicked the moment the sheet appears, so the sheet is certainly still moving.
   await page.evaluate(() => {
@@ -359,7 +343,7 @@ test('a link under the moving sheet is ignored', async ({ page }) => {
     .getByRole('link', { name: 'Experience' })
     .click();
   await page.waitForFunction(() => 'clicked' in window);
-  await landed(page, '/experience/');
+  await landed(page, '/contact/');
   expect(await sameDocument(page)).toBe(true);
 });
 
