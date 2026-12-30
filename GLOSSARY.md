@@ -26,3 +26,10 @@ _Avoid_: placeholder
 **Log**:
 A ruled table of dated entries, such as the Run log, Dive log and Reading log.
 _Avoid_: list, table
+
+**Turn**:
+Moving from one Spread or Page to another, however it was started.
+_Avoid_: transition, navigation
+
+**Curl**:
+The paper lifting and folding over during a Turn. With reduced motion a Turn has no Curl.

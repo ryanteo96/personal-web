@@ -108,6 +108,104 @@ test('a vertical drag, a link and text at the edge do not turn the page', async 
   await expect(curl(page)).toHaveCount(0);
 });
 
+// Holds every request for `path` until released. Routed before `goto`, which also turns the HTTP
+// cache off, so the router's prefetch can't answer the navigation.
+async function slow(page: Page, path: string) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let requests = 0;
+  await page.route(`**${path}`, async (route) => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  return { release, requests: () => requests };
+}
+
+// Clicks the Life tab on Experience and waits until its page is being fetched.
+async function loadingLife(page: Page) {
+  const life = await slow(page, '/life/');
+  await open(page);
+  // The prefetch on load is the first request; the navigation's own is the second.
+  await expect.poll(life.requests).toBe(1);
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Life' }).click();
+  await expect.poll(life.requests).toBe(2);
+  return life;
+}
+
+async function landed(page: Page, path: string) {
+  await expect(page).toHaveURL(path);
+  await expect(curl(page)).toHaveCount(0);
+  await expect(page.locator(`.tabs a[href="${path}"]`)).toHaveAttribute('aria-current', 'page');
+}
+
+// The most sheets ever in the document at once.
+const countSheets = (page: Page) =>
+  page.evaluate(() => {
+    Object.assign(window, { sheets: 0 });
+    new MutationObserver(() => {
+      (window as any).sheets = Math.max((window as any).sheets, document.querySelectorAll('.curl').length);
+    }).observe(document, { childList: true, subtree: true });
+  });
+
+test('a drag from an edge is ignored while a clicked page loads', async ({ page }) => {
+  const life = await loadingLife(page);
+  await countSheets(page);
+  const from = await edge(page, 'left');
+  await (await drag(page, from, 0.7 * from.width))();
+  life.release();
+  await landed(page, '/life/');
+  expect(await page.evaluate(() => (window as any).sheets)).toBe(1);
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('an edge tap is ignored while a clicked page loads', async ({ page }) => {
+  const life = await loadingLife(page);
+  await tap(page, 'left');
+  life.release();
+  await landed(page, '/life/');
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('the newest tab wins while a page loads', async ({ page }) => {
+  const life = await loadingLife(page);
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Contact' }).click();
+  await landed(page, '/contact/');
+  life.release();
+  await landed(page, '/contact/');
+});
+
+test('a link under the moving sheet is ignored', async ({ page }) => {
+  await open(page, '/');
+  // Clicked the moment the sheet appears, so the sheet is certainly still moving.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.curl')) return;
+      observer.disconnect();
+      document.querySelector<HTMLAnchorElement>('.spread > .page a[href="/contact/"]')!.click();
+      Object.assign(window, { clicked: true });
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Experience' }).click();
+  await page.waitForFunction(() => 'clicked' in window);
+  await landed(page, '/experience/');
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('an edge still turns after a navigation that never leaves the page', async ({ page }) => {
+  await page.route('**/contact/', (route) =>
+    route.fulfill({ contentType: 'application/octet-stream', headers: { 'content-disposition': 'attachment' }, body: 'x' }),
+  );
+  await open(page);
+  const download = page.waitForEvent('download');
+  await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Contact' }).click();
+  await download;
+  await tap(page, 'left');
+  await landed(page, '/');
+  expect(await sameDocument(page)).toBe(true);
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
