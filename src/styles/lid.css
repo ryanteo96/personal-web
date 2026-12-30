@@ -65,10 +65,6 @@
   html:has(.shut) body {
     overflow-x: clip;
   }
-  /* Nothing scrolls until the book is open. */
-  .shut > .spread {
-    overflow: hidden;
-  }
   .shut > :is(.board, .lid, .hint) {
     display: block;
     position: absolute;
@@ -173,6 +169,8 @@
   }
   .back > .page {
     height: 100%;
+    padding: 48px;
+    overflow: hidden;
   }
   .hint {
     top: calc(var(--y) / 2 + 388px);
@@ -212,9 +210,6 @@
   }
 
   @media (min-width: 761px) {
-    .shut > .spread > .page {
-      overflow: hidden;
-    }
     .shut > .tabs {
       transform-origin: calc(14px - var(--half)) calc(var(--y) - 72px);
       rotate: -9deg;

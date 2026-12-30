@@ -42,21 +42,3 @@ test('nothing around the spread clips a turning page, and nothing scrolls sidewa
     ),
   ).toBe(0);
 });
-
-test('the notebook is one size on every page, and the window has nothing to scroll', async ({
-  page,
-}) => {
-  const sizes = new Set<string>();
-  for (const path of ['/', '/experience/', '/life/', '/contact/']) {
-    await page.goto(path);
-    sizes.add(
-      await page
-        .locator('.book')
-        .evaluate(
-          (book: HTMLElement) =>
-            `${book.offsetHeight} ${document.documentElement.scrollHeight - innerHeight}`,
-        ),
-    );
-  }
-  expect([...sizes]).toEqual([expect.stringMatching(/ 0$/)]);
-});

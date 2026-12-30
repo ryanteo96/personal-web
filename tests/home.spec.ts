@@ -13,7 +13,11 @@ test('the name stays on its Page and the Aside clears what follows, at every wid
       const name = document.querySelector('.hero h1')!;
       return {
         spare: name.clientWidth - name.scrollWidth,
-        gap: box('.slip').top - box('.hero .aside').bottom,
+        // Where the slip runs over to the next page, there is nothing to clear.
+        gap:
+          box('.slip').left < box('.hero').right
+            ? box('.slip').top - box('.hero .aside').bottom
+            : Infinity,
       };
     });
     expect(spare, `name at ${width}px`).toBeGreaterThanOrEqual(0);

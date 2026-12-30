@@ -59,23 +59,11 @@
 
 @media (max-width: 760px) {
   /* Inside the narrower page margin, clear of the text. */
-  /* A phone's spread scrolls, so the band is on the book, or it would scroll away. */
-  .spread:not(.curl-back)::after {
-    display: none;
-  }
-  .book:not(.shut)::after,
+  /* Inside the narrower page margin, clear of the text. */
+  .spread:not(.curl-back)::after,
   .curl-band {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    bottom: 0;
-    right: 12px;
+    right: 6px;
     width: 8px;
-    border-radius: 3px;
-    background: #1b1a17;
-    box-shadow: 2px 0 4px rgb(0 0 0 / 0.3);
-    pointer-events: none;
   }
   .cover {
     inset: 6px;

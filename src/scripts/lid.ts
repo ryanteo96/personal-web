@@ -8,7 +8,11 @@ let opened: Promise<void> | undefined;
 async function play(rate: number) {
   if (!book || !spread) return;
   const front = book.querySelector('.front');
-  book.querySelector('.back')!.append(spread.querySelector('.verso')!.cloneNode(true));
+  // The inside of the cover: the left paper with what is written on it.
+  const inside = spread.querySelector('.paper.left')!.cloneNode() as HTMLElement;
+  inside.classList.replace('paper', 'page');
+  inside.append(...spread.querySelector('.verso')!.cloneNode(true).childNodes);
+  book.querySelector('.back')!.append(inside);
   book.classList.add('opening');
   const moves = book.getAnimations({ subtree: true });
   for (const move of moves) move.playbackRate = rate;

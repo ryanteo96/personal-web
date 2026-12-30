@@ -12,13 +12,21 @@ import Notebook from '../layouts/Notebook.astro';
 {/* Global, because it restyles the layout's spread into the closed card cover. */}
 <style is:global>
   .spread:has(.torn) {
-    grid-template: 1fr / 1fr;
     border-radius: 6px;
   }
-  .spread:has(.torn) > .verso {
+  .spread:has(.torn) :is(.paper, .verso, .end) {
     display: none;
   }
-  .spread:has(.torn) > .leaf {
+  .spread:has(.torn) .flow {
+    display: block;
+    height: 100%;
+    min-height: inherit;
+    padding: 0;
+    column-count: 1;
+  }
+  .spread:has(.torn) .leaf {
+    height: 100%;
+    min-height: 600px;
     display: grid;
     place-items: center;
     border-radius: 6px;

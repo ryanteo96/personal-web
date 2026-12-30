@@ -12,6 +12,8 @@ if (!paths.includes('/')) throw new Error('No home page in dist/. Run `npm run b
 
 for (const path of paths) {
   test(`${path} passes axe`, async ({ page }) => {
+    // Tall enough for one page: axe reads writing on a page not yet turned to as lying on the desk.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 });
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

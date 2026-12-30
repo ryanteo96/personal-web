@@ -77,14 +77,31 @@ const fullTitle = `${title} — Ryan Teo`;
             </a>
           ))}
         </nav>
-        <main class:list={['spread', verso === leaf && verso]}>
-          <div class:list={['page', 'verso', verso]}>
-            <slot name="verso" />
-          </div>
-          <div class:list={['page', 'leaf', leaf]}>
-            <slot />
+        {/* scripts/paginate.ts turns the flow to the view on show. The paper under it stays put. */}
+        <main class:list={['spread', verso]}>
+          <div class:list={['paper', 'left', verso]}></div>
+          <div class:list={['paper', 'right', leaf]}></div>
+          <div class="window">
+            <div class="flow">
+              <div class="page verso">
+                <slot name="verso" />
+              </div>
+              <div class="page leaf">
+                <slot />
+              </div>
+              <i class="end"></i>
+            </div>
           </div>
         </main>
+        <div class="folio" role="group" aria-label="Pages in this section" hidden>
+          <button type="button" data-turn="-1" aria-label="Previous page">
+            ‹
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" data-turn="1" aria-label="Next page">
+            ›
+          </button>
+        </div>
         {/* Filled by scripts/cover.ts while a slow page loads. */}
         <div class="cover" role="status" data-year={new Date().getFullYear()}></div>
         {path === '/' && <Lid />}
@@ -95,7 +112,6 @@ const fullTitle = `${title} — Ryan Teo`;
       import '../scripts/lid';
       import '../scripts/turn';
       import '../scripts/motion';
-      import '../scripts/scroll';
       import '../scripts/contact';
       import '../scripts/consent';
     </script>

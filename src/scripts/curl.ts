@@ -2,6 +2,8 @@
 // Only `transform` and `opacity` change from frame to frame, so the graphics chip moves finished layers and
 // nothing is painted again. A turn nobody holds is handed to the browser whole and keeps going on a busy page.
 
+import { show, view as viewing } from './paginate';
+
 export type Point = [number, number];
 // An element with its transform, '' for none, and its opacity where that changes.
 type Frame = [element: HTMLElement, transform: string, opacity?: number];
@@ -13,27 +15,17 @@ function div(className: string, ...children: Node[]) {
   return element;
 }
 
-// What scrolls: the spread on a phone, each Page on a desktop.
-export const papers = (root: ParentNode) => [
-  ...root.querySelectorAll<HTMLElement>('.spread, .spread > .page'),
-];
-
 // The turning sheet folds along the perpendicular bisector of its grabbed corner C and where that
 // corner is now (P). The part past the crease is mirrored across it; two mirrors (spine, then crease)
 // make a plain rotation, so the sheet's back is drawn unmirrored with one CSS matrix.
 // On a phone, turning back is the same sheet coming down again: a forward turn played in reverse.
-// `landing` is where the arriving page's paper will be scrolled to, in the order of `papers`.
-export function buildCurl(
-  spread: HTMLElement,
-  next: Element,
-  forward: boolean,
-  landing: number[] = [],
-) {
+// `landing` is the view the arriving page opens at (scripts/paginate.ts). It is the next view of this
+// section, or another section.
+export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, landing = 0) {
   // A phone shows one Page per route: the whole spread is the sheet, and the spine is its left edge.
   const phone = matchMedia('(max-width: 760px)').matches;
-  const leaf = spread.querySelector<HTMLElement>('.leaf')!;
   const box = spread.getBoundingClientRect();
-  const W = phone ? spread.offsetWidth : leaf.offsetWidth;
+  const W = phone ? spread.offsetWidth : spread.offsetWidth / 2;
   const H = spread.offsetHeight;
   // Whether the sheet lies to the right of the spine before it lifts.
   const onRight = phone || forward;
@@ -64,8 +56,21 @@ export function buildCurl(
   overlay.append(stage);
   book.append(overlay);
 
-  const face = (from: Element, side: 'verso' | 'leaf') =>
-    document.importNode(phone ? from : from.querySelector(`.${side}`)!, true) as HTMLElement;
+  // A copy of a spread, or on a desktop one half of it. Each is opened at its view once it is in the page.
+  const opened: [HTMLElement, number][] = [];
+  const face = (from: Element, side: 'verso' | 'leaf', to: number) => {
+    const copy = document.importNode(from, true) as HTMLElement;
+    opened.push([copy, to]);
+    if (phone) return copy;
+    Object.assign(copy.style, {
+      position: 'absolute',
+      top: '0',
+      left: `${side === 'leaf' ? -W : 0}px`,
+      width: `${2 * W}px`,
+      height: `${H}px`,
+    });
+    return div('curl-face', copy);
+  };
   const sheet = (element: HTMLElement, left: number) => {
     Object.assign(element.style, {
       position: 'absolute',
@@ -82,14 +87,20 @@ export function buildCurl(
   const turning = forward ? 'leaf' : 'verso';
   const other = forward ? 'verso' : 'leaf';
 
-  // On a phone the arriving page is another route. So its whole screen is drawn exactly where it will
-  // land, and uncovered as the sheet passes.
+  // On a phone everything on the arriving page's screen is drawn exactly where it will land, and
+  // uncovered as the sheet passes.
   const view = { x: W - box.left, y: -box.top, w: root.clientWidth };
   let scene: HTMLElement | undefined;
   if (phone) {
-    const body = next.closest('body')!;
-    const copy = document.importNode(body.querySelector('.book')!, true);
-    copy.querySelector('.tabs')?.remove();
+    const body = next.closest('body') ?? document.body;
+    const copy = document.importNode(
+      body.querySelector('.hold > .book') ?? body.querySelector('.book')!,
+      true,
+    );
+    copy.querySelectorAll('.tabs, .curl').forEach((element) => element.remove());
+    // Another view of this section is written on a copy of this book's spread.
+    if (next.ownerDocument === document) copy.querySelector('.spread')!.replaceWith(next);
+    opened.push([copy.querySelector<HTMLElement>('.spread')!, landing]);
     scene = div('curl-scene curl-fresh', copy);
     Object.assign(scene.style, {
       left: `${view.x}px`,
@@ -104,10 +115,12 @@ export function buildCurl(
   const seen = innerHeight - box.top - (phone ? 80 : 24);
   const C: Point = [W + s * W, seen > 0 ? Math.min(H, seen) : H];
 
-  const under = phone ? undefined : sheet(face(next, turning), x0);
-  const front = phone ? undefined : sheet(face(spread, turning), x0);
+  const here = viewing(spread);
+  const under = phone ? undefined : sheet(face(next, turning, landing), x0);
+  const front = phone ? undefined : sheet(face(spread, turning, here), x0);
   // A phone has no facing page, so the back of the sheet shows its own print faintly through.
-  const back = sheet(face(phone && forward ? spread : next, other), 0);
+  const own = phone && forward;
+  const back = sheet(face(own ? spread : next, other, own ? here : landing), 0);
   back.classList.add('curl-back');
   // Faces of the arriving page, whose handwriting and Stamps wait for it to land.
   under?.classList.add('curl-fresh');
@@ -156,14 +169,7 @@ export function buildCurl(
   lifted.outer.classList.add('curl-lift');
   stage.append(lifted.outer);
 
-  // A copy starts at the top of its paper, so each is scrolled to where what it copies is.
-  const current = papers(document).map(({ scrollTop }) => scrollTop);
-  // In the order of `papers`: the spread, the left Page, the right one.
-  const nth = (side: string) => (phone ? 0 : side === 'verso' ? 1 : 2);
-  if (scene) papers(scene).forEach((paper, i) => (paper.scrollTop = landing[i] ?? 0));
-  if (under) under.scrollTop = landing[nth(turning)] ?? 0;
-  if (front) front.scrollTop = current[nth(turning)];
-  back.scrollTop = (phone && forward ? current : landing)[nth(other)] ?? 0;
+  for (const [copy, to] of opened) show(copy, to);
 
   const strip = (m: Point, angle: number) =>
     `translate(${m[0]}px,${m[1]}px) rotate(${angle}rad) translateY(-50%)`;

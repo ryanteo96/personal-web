@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openLid } from './lid';
-import { scrolled, scrollPaper } from './paper';
+import { turnTo } from './paper';
 
 const curl = (page: Page) => page.locator('.curl');
 
@@ -49,6 +49,11 @@ async function tap(page: Page, side: 'left' | 'right') {
   if (test.info().project.name === 'phone') await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
 }
+
+// Tall enough that every section is one page, so a turn is always to the section beside it.
+test.beforeEach(({ page }) =>
+  page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 }),
+);
 
 test('a tap on either outer edge turns the page', async ({ page }) => {
   await open(page);
@@ -160,16 +165,6 @@ test.describe('a finger', () => {
       await landed(page, path);
     });
 
-  test('the side of the screen still scrolls', async ({ page }) => {
-    await open(page);
-    const x = page.viewportSize()!.width - 4;
-    await (
-      await drag(page, { x, y: 500 }, 0, -300)
-    )();
-    expect(await scrolled(page)).toBeGreaterThan(200);
-    await expect(page).toHaveURL('/experience/');
-  });
-
   test('a short flick turns the page', async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);
@@ -231,13 +226,11 @@ test.describe('a finger', () => {
     await (
       await drag(page, { x: 200, y: 500 }, 20, -300)
     )();
-    await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
     await expect(curl(page)).toHaveCount(0);
     await expect(page).toHaveURL('/experience/');
     await open(page, '/contact/');
-    const field = page.getByLabel('From');
-    await field.scrollIntoViewIfNeeded();
-    const box = (await field.boundingBox())!;
+    await turnTo(page, 'input[name="name"]');
+    const box = (await page.getByLabel('From').boundingBox())!;
     await (
       await drag(page, { x: box.x + 30, y: box.y + 10 }, 200)
     )();
@@ -245,55 +238,6 @@ test.describe('a finger', () => {
     await expect(curl(page)).toHaveCount(0);
     await expect(page).toHaveURL('/contact/');
   });
-
-  test('going forward draws the page where it was left', async ({ page }) => {
-    await open(page, '/life/');
-    await page.locator('.tabs a[href="/experience/"]').click();
-    await landed(page, '/experience/');
-    await scrollPaper(page, 400);
-    // The address changes before the page does, so wait for the live page's own h1.
-    const h1 = page.locator('.hold > .book > .spread > .page h1');
-    await page.goBack();
-    await expect(h1).toHaveText('Life');
-    await landed(page, '/life/');
-    await page.evaluate(() => {
-      const look = () => {
-        const h1 = document.querySelector('.curl-scene h1');
-        if (h1?.getClientRects().length)
-          Object.assign(window, { drawn: h1.getBoundingClientRect().top });
-        requestAnimationFrame(look);
-      };
-      look();
-    });
-    await page.goForward();
-    await expect(h1).toHaveText('Experience');
-    await landed(page, '/experience/');
-    const top = await h1.evaluate((h1) => h1.getBoundingClientRect().top);
-    expect(top).toBeLessThan(-200);
-    expect(await page.evaluate(() => (window as any).drawn)).toBeCloseTo(top, 0);
-  });
-
-  for (const [from, to] of [
-    ['/experience/', '/life/'],
-    ['/contact/', '/experience/'],
-  ])
-    test(`from part way down ${from}, ${to} is drawn where it lands`, async ({ page }) => {
-      await open(page, from);
-      await scrollPaper(page, 350);
-      await page.evaluate(() => {
-        const look = () => {
-          const h1 = document.querySelector('.curl-scene h1');
-          if (h1?.getClientRects().length)
-            Object.assign(window, { drawn: h1.getBoundingClientRect().top });
-          requestAnimationFrame(look);
-        };
-        look();
-      });
-      await page.locator(`.tabs a[href="${to}"]`).dispatchEvent('click');
-      await landed(page, to);
-      const top = await page.locator('h1').evaluate((h1) => h1.getBoundingClientRect().top);
-      expect(await page.evaluate(() => (window as any).drawn)).toBeCloseTo(top, 0);
-    });
 });
 
 test('a tapped tab is marked at once, before its page has loaded', async ({ page }) => {
@@ -312,7 +256,7 @@ test('a vertical drag, a link and text at the edge do not turn the page', async 
   await page.locator('.leaf').evaluate((leaf) => {
     leaf.style.padding = '0';
     leaf.innerHTML =
-      '<p style="height:100%;margin:0">text to the edge <a href="#x" style="display:block;height:100%">link</a></p>';
+      '<p style="margin:0 -48px 0 0">text to the edge <a href="#x" style="display:block;height:600px">link</a></p>';
   });
   // Click where the link landed: a phone's lower half can start below the screen.
   const link = page.locator('.leaf a');
@@ -405,7 +349,7 @@ test('a link under the moving sheet is ignored', async ({ page }) => {
     const observer = new MutationObserver(() => {
       if (!document.querySelector('.curl')) return;
       observer.disconnect();
-      document.querySelector<HTMLAnchorElement>('.spread > .page a[href="/contact/"]')!.click();
+      document.querySelector<HTMLAnchorElement>('.spread .page a[href="/contact/"]')!.click();
       Object.assign(window, { clicked: true });
     });
     observer.observe(document, { childList: true, subtree: true });

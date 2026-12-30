@@ -177,9 +177,9 @@
   text-transform: uppercase;
 }
 
-/* Arriving on desktop, the items have yet to be taped on. */
-@media (min-width: 761px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .curl-fresh .life :is(.photos .photo, .passport li, .tickets li, .insert):not(.played *) {
+/* Yet to be taped on by scripts/tape.ts. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .life :is(.photos .photo, .passport li, .tickets li, .insert):not(.taped, .played *) {
     opacity: 0;
   }
 }

@@ -40,27 +40,31 @@ const month = (value: string) => format.format(new Date(value));
       ))}
     </ol>
   </Fragment>
-  <h2 class="section">Education</h2>
-  <ol class="timeline">
-    {education.map(({ data: { course, school, start, end, note } }) => (
-      <li>
-        <p class="when">
-          {start} – {end}
-        </p>
-        <h3>
-          {course}, {school}
-        </h3>
-        {note && <p>{note}</p>}
-      </li>
-    ))}
-  </ol>
+  <div class="education">
+    <h2 class="section">Education</h2>
+    <ol class="timeline">
+      {education.map(({ data: { course, school, start, end, note } }) => (
+        <li>
+          <p class="when">
+            {start} – {end}
+          </p>
+          <h3>
+            {course}, {school}
+          </h3>
+          {note && <p>{note}</p>}
+        </li>
+      ))}
+    </ol>
+  </div>
   <dl class="field">
     <dt>Tools</dt>
     <dd>{tools.join('\u00a0· ')}</dd>
   </dl>
   {cv && (
-    <a class="pocket" {...cv}>
-      Back pocket · Download CV
-    </a>
+    <div class="back-pocket">
+      <a class="pocket" {...cv}>
+        Back pocket · Download CV
+      </a>
+    </div>
   )}
 </Notebook>

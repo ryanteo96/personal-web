@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { contact, daily, type Env } from '../src/contact';
 import { linkedin } from '../src/site';
 import { openLid } from './lid';
+import { turnTo } from './paper';
 
 const valid = {
   name: 'Ada Lovelace',
@@ -224,14 +225,17 @@ async function write(page: Page) {
   await page.getByLabel('About').selectOption('Freelance project');
   await page.getByLabel('Message').fill('Hello there');
 }
-const submit = (page: Page) => page.getByRole('button', { name: 'Stamp and send' }).click();
+async function submit(page: Page) {
+  await turnTo(page, '.postcard button');
+  await page.getByRole('button', { name: 'Stamp and send' }).click();
+}
 // The widget puts its token in the form once it is done.
 const checked = (page: Page) =>
   expect(page.locator('[name="cf-turnstile-response"]')).toHaveValue(/./, { timeout: 20_000 });
 
 test('a postcard is checked, saved in D1 and stamped', async ({ page }) => {
   await write(page);
-  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await turnTo(page, '.turnstile');
   await checked(page);
   await submit(page);
   await expect(page.getByRole('status')).toHaveText("Sent. I'll reply within 2 working days.");
@@ -264,7 +268,7 @@ test('a failed save keeps the message and points to LinkedIn', async ({ page }) 
     route.fulfill({ status: 500, json: { error: "Your message wasn't saved." } }),
   );
   await write(page);
-  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await turnTo(page, '.turnstile');
   await checked(page);
   await submit(page);
   await expect(page.getByRole('status')).toContainText("Your message wasn't saved.");
@@ -285,7 +289,7 @@ test('Turnstile loads only once the form is in view', async ({ page }) => {
   await page.goto('/contact/');
   await page.waitForLoadState('networkidle');
   expect(asked).toEqual([]);
-  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await turnTo(page, '.turnstile');
   await expect.poll(() => asked.length).toBeGreaterThan(0);
 });
 
@@ -309,7 +313,7 @@ test('a blocked Turnstile is asked for once, and the postcard says so', async ({
   let asked = 0;
   await page.route('https://challenges.cloudflare.com/**', (route) => (asked++, route.abort()));
   await page.goto('/contact/');
-  await page.locator('.turnstile').scrollIntoViewIfNeeded();
+  await turnTo(page, '.turnstile');
   await expect(page.getByRole('status')).toContainText("didn't load");
   await page.waitForTimeout(500);
   expect(asked).toBe(1);
@@ -318,6 +322,7 @@ test('a blocked Turnstile is asked for once, and the postcard says so', async ({
 test('"Ask about a project" opens the postcard on freelance work', async ({ page }) => {
   await page.goto('/');
   await openLid(page);
+  await turnTo(page, 'a[href*="about="]');
   await page.getByRole('link', { name: 'Ask about a project' }).click();
   // A phone's turn shows a copy of the postcard until it lands.
   await expect(page.locator('html')).not.toHaveClass(/turning/);

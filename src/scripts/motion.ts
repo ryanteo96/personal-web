@@ -5,12 +5,11 @@ import { gsap } from 'gsap';
 const played = new Set<string>();
 export const slash = (path: string) => path.replace(/\/?$/, '/');
 
-// On the Pages and not the spread, as a desktop's turning sheet copies only a Page.
 export function markPlayed(doc: Document, path: string) {
   // Every page turned to comes through here, and Home is shut only when the site loads on it.
   doc.querySelector('.shut')?.classList.remove('shut');
   if (!played.has(slash(path))) return;
-  for (const page of doc.querySelectorAll('.spread > .page')) page.classList.add('played');
+  for (const page of doc.querySelectorAll('.spread .page')) page.classList.add('played');
 }
 
 export function press(stamp: Element, delay = 0) {
@@ -18,8 +17,8 @@ export function press(stamp: Element, delay = 0) {
     return;
   const phone = matchMedia('(max-width: 760px)').matches;
   const blur = (px: number) => (phone ? {} : { filter: `blur(${px}px)` });
-  // A phone's Page is the whole spread: its paper is drawn there.
-  const page = stamp.closest(phone ? '.spread' : '.page');
+  // What is written dips, not the spread: the Lid turns that one, and GSAP would keep the turn.
+  const page = stamp.closest('.window');
   gsap
     .timeline({ delay })
     .set(stamp, { animation: 'none' })

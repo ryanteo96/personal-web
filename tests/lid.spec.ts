@@ -18,6 +18,8 @@ test('Home loads shut, opens by keyboard, and a reload shuts it again', async ({
         return [rotate, scale, transform, clipPath];
       }),
     ).toEqual(['none', 'none', 'none', 'none']);
+  // Tall enough for one page: axe reads writing on a page not yet turned to as lying on the desk.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.evaluate(() => scrollTo(0, 300));
   await page.reload();

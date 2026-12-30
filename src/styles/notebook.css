@@ -75,8 +75,6 @@ h1 {
   position: relative;
   max-width: 1160px;
   margin: 36px auto;
-  /* One size on every page, so turning never stretches it. A long page scrolls inside the paper. */
-  height: max(480px, 100svh - 72px);
   padding: 12px;
   border-radius: 10px;
   background: var(--leather);
@@ -90,10 +88,7 @@ h1 {
 .spread {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(0, 1fr);
-  height: 100%;
+  min-height: 672px;
   box-shadow:
     2px 1px 0 #ddd4bf,
     3px 2px 0 #f1ebdc,
@@ -104,12 +99,15 @@ h1 {
     9px 8px 12px rgb(40 25 5 / 0.45);
 }
 
-.page {
-  padding: 48px;
-  overflow-y: auto;
+.paper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
   background-color: var(--paper);
 }
-.verso {
+.left {
+  left: 0;
   --sheen: linear-gradient(
     100deg,
     rgb(255 253 244 / 0.75),
@@ -119,7 +117,8 @@ h1 {
   );
   border-radius: 6px 0 0 6px;
 }
-.leaf {
+.right {
+  right: 0;
   --sheen: linear-gradient(
     95deg,
     rgb(70 50 20 / 0.26),
@@ -129,6 +128,92 @@ h1 {
     rgb(70 50 20 / 0.05)
   );
   border-radius: 0 6px 6px 0;
+}
+.window {
+  position: relative;
+  height: 100%;
+}
+.flow {
+  position: relative;
+  padding: 48px 48px 64px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 96px;
+}
+.page {
+  min-width: 0;
+}
+
+/* The book is one size, and a section runs on over as many pages as it needs. Without scripting nothing
+   can turn them, so the book is as long as what is written in it. */
+@media (scripting: enabled) {
+  .book {
+    height: max(480px, 100svh - 72px);
+  }
+  .spread {
+    min-height: 0;
+    height: 100%;
+  }
+  .window {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+  .flow {
+    display: block;
+    height: 100%;
+    column-count: 2;
+    column-fill: auto;
+  }
+  /* The -webkit- ones are Safari's, which does not know the others. */
+  .leaf {
+    -webkit-column-break-before: always;
+    break-before: column;
+  }
+  .flow :is(h1, h2, h3, .when) {
+    -webkit-column-break-after: avoid;
+    break-after: avoid;
+  }
+  .flow
+    :is(
+      .timeline li,
+      li,
+      tr,
+      .headline,
+      .photos > *,
+      .slip,
+      .field,
+      .back-pocket,
+      .postcard > *,
+      picture
+    ) {
+    -webkit-column-break-inside: avoid;
+    break-inside: avoid;
+  }
+  /* Safari loses or cuts what runs over a page inside a grid or a flex box, so these are plain blocks. */
+  .book .flow :is(.photos, .passport, .tickets, .postcard, .about > div) {
+    display: block;
+  }
+  /* Safari cuts a tilted box in two whatever it is told, and leaves a heading at the foot of a page.
+     Neither happens to what is on a line, so these go over to the next page whole. */
+  .book .flow :is(.slip, .leaf > section, .education) {
+    display: inline-block;
+    width: 100%;
+  }
+  .book .flow .photos > * {
+    display: inline-block;
+    width: calc(50% - 16px);
+    margin: 14px 8px 0; /* the tape stands above the print, and must go over with it */
+    vertical-align: top;
+  }
+  .book .flow :is(.passport, .tickets) li {
+    display: inline-grid;
+    margin: 0 12px 16px 0;
+    vertical-align: top;
+  }
+  .book .flow .postcard > * {
+    margin-bottom: 14px;
+  }
 }
 .dot {
   background-image: var(--grain), var(--sheen), radial-gradient(#c6bda9 1px, transparent 1.4px);
@@ -140,7 +225,6 @@ h1 {
     0 0,
     0 0,
     0 6px;
-  background-attachment: local, scroll, local;
 }
 .ruled {
   background-image: var(--grain), var(--sheen), linear-gradient(transparent 31px, #bfcbe2 31px);
@@ -148,7 +232,38 @@ h1 {
     192px,
     100% 100%,
     100% 32px;
-  background-attachment: local, scroll, local;
+}
+
+/* The two halves of a desktop's spread have their own paper. The colour stays under them. */
+@media (min-width: 761px) {
+  .spread:is(.dot, .ruled) {
+    background-image: none;
+  }
+}
+
+/* Which page of how many, at the foot of the paper. */
+.folio {
+  position: absolute;
+  z-index: 3;
+  right: 48px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 12px var(--mono);
+}
+.folio[hidden],
+.shut > .folio {
+  display: none;
+}
+.folio button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  font: 22px var(--mono);
+  color: var(--pencil);
+  cursor: pointer;
 }
 
 /* Die-cut index tabs, tucked under the page edge; the current one is paper. */
@@ -212,39 +327,46 @@ h1 {
   }
   .book {
     width: auto;
-    height: max(360px, 100svh - 76px - env(safe-area-inset-bottom));
     margin: 10px 10px 0;
     padding: 6px;
   }
   .spread {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    overflow-y: auto;
-  }
-  .page {
-    overflow: visible;
-    padding: 24px 22px;
-  }
-  .verso {
-    border-radius: 6px 6px 0 0;
-  }
-  .leaf {
-    border-radius: 0 0 6px 6px;
-  }
-  .verso,
-  .leaf {
-    --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.6), rgb(255 253 244 / 0) 60%);
-  }
-  /* Same paper on both halves: draw it once, so the phone Page has no seam. */
-  .spread {
-    --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.6), rgb(255 253 244 / 0) 60%);
-    border-radius: 6px;
-  }
-  .spread:is(.dot, .ruled) {
+    min-height: calc(100svh - 150px);
     background-color: var(--paper);
+    border-radius: 6px;
+    --sheen: linear-gradient(100deg, rgb(255 253 244 / 0.6), rgb(255 253 244 / 0) 60%);
   }
-  .spread:is(.dot, .ruled) > .page {
-    background: none;
+  /* A phone shows one Page at a time, so its paper is the whole spread. */
+  .paper {
+    display: none;
+  }
+  .flow {
+    display: block;
+    padding: 24px 22px 52px;
+    column-gap: 44px;
+  }
+  .page + .page {
+    margin-top: 48px;
+  }
+  @media (scripting: enabled) {
+    .book {
+      height: max(360px, 100svh - 76px - env(safe-area-inset-bottom));
+    }
+    .spread {
+      min-height: 0;
+    }
+    .flow {
+      column-count: 1;
+    }
+    /* A phone's pages run straight on from one side of the notebook to the other. */
+    .leaf {
+      break-before: auto;
+      -webkit-column-break-before: auto;
+    }
+  }
+  .folio {
+    right: 24px;
+    bottom: 14px;
   }
   h1 {
     margin-top: 24px;
