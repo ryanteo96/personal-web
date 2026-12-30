@@ -14,3 +14,6 @@ export const profiles = [
   ...(linkedin ? [{ href: linkedin, label: 'LinkedIn' }] : []),
   { href: 'https://github.com/ryanteo96', label: 'GitHub' },
 ];
+
+/** The tools line on Experience, and what the structured data says Ryan knows about. */
+export const tools = ['Vue 3', 'TypeScript', 'Nuxt', 'React', 'Python', 'Django', 'Node.js', 'Ruby', 'PostgreSQL', 'MongoDB', 'Docker', 'AWS'];
