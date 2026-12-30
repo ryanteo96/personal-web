@@ -263,8 +263,8 @@ footer a:focus-visible {
     min-height: 52px;
     padding: 6px 2px;
     writing-mode: horizontal-tb;
-    font-size: 10px;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    letter-spacing: 0.02em;
     background: var(--tab);
     border-radius: 0 0 8px 8px;
     clip-path: none;
@@ -275,5 +275,13 @@ footer a:focus-visible {
   }
   .tabs a[aria-current='page'] {
     box-shadow: inset 0 -3px var(--red);
+  }
+  /* Tall enough for a thumb. */
+  footer {
+    row-gap: 0;
+    padding-block: 20px;
+  }
+  footer > * {
+    padding-block: 14px;
   }
 }
