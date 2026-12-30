@@ -49,6 +49,12 @@ const jsonLd = {
   title="Home"
   description="Ryan Teo is a senior software engineer in Malaysia who builds full stack web apps."
 >
+  <!-- Proves to Search Console that the site is Ryan's. Google drops the verification if it goes. -->
+  <meta
+    slot="head"
+    name="google-site-verification"
+    content="RPTJ_EI1OSTHL91-xxnyBz6xQLo5FyBkgc7Vruv3vfg"
+  />
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <div slot="verso" class="hero">
     <h1>
