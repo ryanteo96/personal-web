@@ -52,6 +52,10 @@ document.addEventListener('astro:page-load', () => {
   leave?.();
   const form = document.querySelector<HTMLFormElement>('.postcard');
   if (!form) return;
+  // A link can say what the postcard is about.
+  const select = form.querySelector('select')!;
+  const asked = new URLSearchParams(location.search).get('about');
+  for (const option of select.options) if (option.value === asked) option.selected = true;
   if (!siteKey) return say(form, "The postcard isn't switched on yet, so it can't send.", true);
   const button = form.querySelector('button')!;
   button.disabled = false;

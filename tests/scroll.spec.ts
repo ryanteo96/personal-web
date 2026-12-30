@@ -51,6 +51,25 @@ test.describe('with every section filled', () => {
         await expect(tab).toBeInViewport({ ratio: 1 });
     });
 
+  test('items stay on when scrolled back past, and on the next visit', async ({ page }) => {
+    await page.goto('/life/');
+    await toEnd(page);
+    await allShown(page);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(1100);
+    expect(Math.min(...(await opacities(page)))).toBe(1);
+    for (const [label, path] of [
+      ['Contact', /contact/],
+      ['Life', /life/],
+    ] as const) {
+      await page.getByRole('link', { name: label }).click();
+      await expect(page).toHaveURL(path);
+      await expect(page.locator('html')).not.toHaveClass(/turning/);
+    }
+    await allShown(page);
+    await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  });
+
   test('a phone scrubs items in without pinning', async ({ page }) => {
     test.skip(test.info().project.name !== 'phone');
     await page.goto('/life/');

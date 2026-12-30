@@ -3,6 +3,7 @@
 import { navigate } from 'astro:transitions/client';
 import { pages } from '../site';
 import { buildCurl, curl, settle, type Point, type Sheets } from './curl';
+import { markPlayed, slash } from './motion';
 
 type Turn = {
   // held: a hand is on the paper. falling: let go too soon. loading: the next page is being
@@ -31,8 +32,6 @@ function end(turn: Turn) {
   turn.sheets?.remove();
   markTab(location.pathname);
 }
-
-const slash = (path: string) => path.replace(/\/?$/, '/');
 
 // The tabs persist across pages, so the current one is marked here.
 function markTab(path: string) {
@@ -135,7 +134,9 @@ document.addEventListener('pointerdown', (down) => {
 
   async function grab() {
     const html = await read(pages[at + step].href);
-    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.spread');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    markPlayed(doc, pages[at + step].href);
+    const next = doc.querySelector('.spread');
     if (stop.signal.aborted || !next) return;
     turn.sheets = buildCurl(spread!, next, step > 0);
     turn.sheets.move(corner());
@@ -287,6 +288,7 @@ document.addEventListener('astro:before-preparation', (event) => {
     await load();
     // Not a page: the browser loads it in full or downloads it, and this one may stay.
     if (event.defaultPrevented) return end(turn);
+    markPlayed(event.newDocument, event.to.pathname);
     const { from, to, signal, sourceElement, navigationType } = event;
     focusHeading = sourceElement instanceof HTMLAnchorElement && !sourceElement.closest('.tabs');
 

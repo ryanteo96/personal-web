@@ -6,7 +6,9 @@ import Lenis from 'lenis';
 gsap.registerPlugin(ScrollTrigger);
 
 // styles/life.css hides the same items on the turning sheet.
-const items = '.spread .life :is(.photos .photo, .passport li, .tickets li, .insert)';
+// A page seen before, which scripts/motion.ts marks, has its items on already.
+const items =
+  '.spread .life :is(.photos .photo, .passport li, .tickets li, .insert):not(.played *)';
 const tape = { opacity: 0, y: -40, scale: 1.12, ease: 'power3.out' };
 const desktop = '(min-width: 761px) and (prefers-reduced-motion: no-preference)';
 const phone = '(max-width: 760px) and (prefers-reduced-motion: no-preference)';
@@ -38,6 +40,14 @@ function setUp() {
     const hold = document.querySelector<HTMLElement>('.hold')!;
     const book = hold.querySelector<HTMLElement>('.book')!;
     hold.classList.add('pinned');
+    // Only ever forwards, so scrolling back up leaves them on.
+    const taping = gsap.timeline({ paused: true });
+    let reached = 0;
+    const tapeTo = ({ progress }: ScrollTrigger) => {
+      if (progress <= reached) return;
+      reached = progress;
+      gsap.to(taping, { progress, duration: 1, overwrite: true });
+    };
     const timeline = gsap.timeline({
       scrollTrigger: {
         trigger: hold,
@@ -48,6 +58,8 @@ function setUp() {
         end: `+=${Math.min(2000, found.length * 200)}`,
         scrub: 1,
         invalidateOnRefresh: true,
+        onUpdate: tapeTo,
+        onRefresh: tapeTo,
       },
     });
     // Each tapes on at its own depth down the book, which the slide below has not yet carried off the screen.
@@ -55,7 +67,7 @@ function setUp() {
     const top = (element: Element) => element.getBoundingClientRect().top;
     // All measured first, because from() lifts an item as soon as it is added.
     const depths = found.map((item) => (top(item) - top(book)) / book.offsetHeight);
-    found.forEach((item, i) => timeline.from(item, { ...tape, duration: 1 }, depths[i] * span));
+    found.forEach((item, i) => taping.from(item, { ...tape, duration: 1 }, depths[i] * span));
     // A book taller than the screen slides up as it is held.
     const hidden = () => Math.min(0, innerHeight - book.offsetTop - book.offsetHeight - 24);
     const slide = { ease: 'none', duration: span + 1 };
@@ -70,7 +82,13 @@ function setUp() {
       gsap.from(item, {
         ...tape,
         // Only the end is clamped: items already on screen are past it, and the last ones can still reach it.
-        scrollTrigger: { trigger: item, start: 'top 95%', end: 'clamp(top 70%)', scrub: 1 },
+        scrollTrigger: {
+          trigger: item,
+          start: 'top 95%',
+          end: 'clamp(top 70%)',
+          scrub: 1,
+          once: true,
+        },
       });
   });
 }

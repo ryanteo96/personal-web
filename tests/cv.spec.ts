@@ -9,10 +9,10 @@ const links = `a[href="${pdf}"]`;
 test('the real build links to the CV only when the file is there', async ({ page, request }) => {
   const added = existsSync(`public${pdf}`);
   for (const [path, count] of [
-    ['/', 2],
-    ['/experience/', 2],
-    ['/life/', 1],
-    ['/contact/', 1],
+    ['/', 1],
+    ['/experience/', 1],
+    ['/life/', 0],
+    ['/contact/', 0],
   ] as const) {
     await page.goto(path);
     await expect(page.locator(links)).toHaveCount(added ? count : 0);
@@ -22,7 +22,6 @@ test('the real build links to the CV only when the file is there', async ({ page
 
 for (const [path, name] of [
   ['/', 'Take my CV'],
-  ['/', 'CV'],
   ['/experience/', 'Back pocket · Download CV'],
 ]) {
   test(`"${name}" on ${path} opens the CV as a plain navigation`, async ({ page }) => {

@@ -130,8 +130,11 @@
     animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
   /* The sheet arriving in a turn holds the starting pose, so landing carries straight on. */
-  .curl-fresh .hero h1 span {
+  .curl-fresh .hero h1 span:not(.played *) {
     translate: 0 55%;
+  }
+  .played .hero h1 span {
+    animation: none;
   }
 }
 .curl .hero h1 span {

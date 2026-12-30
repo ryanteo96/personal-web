@@ -64,6 +64,8 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
       width: `${W}px`,
       height: `${H}px`,
       minHeight: '0',
+      // The arriving Page can be longer than this book, and must not hang out of it.
+      overflow: 'hidden',
     });
     return element;
   };
@@ -85,11 +87,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     const body = next.closest('body')!;
     const book = document.importNode(body.querySelector('.book')!, true);
     book.querySelector('.tabs')?.remove();
-    scene = div(
-      'curl-scene curl-fresh',
-      book,
-      document.importNode(body.querySelector('footer')!, true),
-    );
+    scene = div('curl-scene curl-fresh', book);
     Object.assign(scene.style, { left: `${view.x}px`, width: `${view.w}px` });
     overlay.append(scene);
     const scroll = Math.min(landing, Math.max(0, scene.offsetHeight - innerHeight));
@@ -133,6 +131,8 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   if (under) overlay.append(under);
   overlay.append(shadow);
   if (front) overlay.append(front);
+  // The flat sheets cover the elastic band, and only the lifted one passes over it.
+  if (!phone) overlay.append(div('curl-band'));
   overlay.append(div('curl-fill curl-lift', back));
 
   const rect = corners(x0, top, W, H);

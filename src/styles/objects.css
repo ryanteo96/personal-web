@@ -2,7 +2,8 @@
 
 /* The band holds the book, so a turning page (z-index 3) passes over it. The back of a phone's sheet is
    a copy of the spread whose ::after is already its shading (styles/curl.css). */
-.spread:not(.curl-back)::after {
+.spread:not(.curl-back)::after,
+.curl-band {
   content: '';
   position: absolute;
   z-index: 2;
@@ -63,7 +64,8 @@
 
 @media (max-width: 760px) {
   /* Inside the narrower page margin, clear of the text. */
-  .spread:not(.curl-back)::after {
+  .spread:not(.curl-back)::after,
+  .curl-band {
     right: 6px;
     width: 8px;
   }

@@ -15,6 +15,33 @@
   font-weight: 600;
 }
 
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  margin-top: 48px;
+  font: 11px/44px var(--mono);
+  color: #5e5a50;
+}
+.colophon button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.colophon button:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+@media (scripting: none) {
+  .colophon button {
+    display: none;
+  }
+}
+
 .postcard {
   display: grid;
   gap: 14px;

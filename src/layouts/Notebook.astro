@@ -12,8 +12,7 @@ import '../styles/consent.css';
 import '../styles/objects.css';
 import interTight from '../assets/fonts/inter-tight.woff2?url';
 import Consent from '../components/Consent.astro';
-import { cv } from '../cv';
-import { pages, profiles } from '../site';
+import { pages } from '../site';
 
 type Paper = 'dot' | 'ruled';
 interface Props {
@@ -30,11 +29,6 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 // The 404 page answers at every unknown address, so it has none of its own to give.
 const url = path === '/404/' ? undefined : new URL(path, Astro.site);
 const fullTitle = `${title} — Ryan Teo`;
-const updated = new Intl.DateTimeFormat('en-GB', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Asia/Kuala_Lumpur',
-}).format(new Date());
 ---
 
 <!doctype html>
@@ -95,18 +89,6 @@ const updated = new Intl.DateTimeFormat('en-GB', {
         </div>
       </div>
     </div>
-    <footer>
-      {profiles.map(({ href, label }) => (
-        <a href={href}>{label}</a>
-      ))}
-      {cv && <a {...cv}>CV</a>}
-      {analytics && (
-        <button type="button" data-consent="open">
-          Analytics choice
-        </button>
-      )}
-      <span>Last updated {updated}</span>
-    </footer>
     <script>
       import '../scripts/cover';
       import '../scripts/turn';

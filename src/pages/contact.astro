@@ -3,6 +3,13 @@ import Stamp from '../components/Stamp.astro';
 import { abouts, limits } from '../contact';
 import Notebook from '../layouts/Notebook.astro';
 import { profiles } from '../site';
+
+const analytics = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const updated = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Asia/Kuala_Lumpur',
+}).format(new Date());
 ---
 
 <Notebook
@@ -23,6 +30,14 @@ import { profiles } from '../site';
         </li>
       ))}
     </ul>
+    <div class="colophon">
+      {analytics && (
+        <button type="button" data-consent="open">
+          Analytics choice
+        </button>
+      )}
+      <span>Last updated {updated}</span>
+    </div>
   </Fragment>
 
   {/* The script enables the button; until then nothing can be sent. */}

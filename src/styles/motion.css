@@ -62,7 +62,15 @@
 .curl .aside {
   animation: none;
 }
-.curl-fresh .aside,
-.curl-fresh .stamp {
+.curl-fresh :is(.aside, .stamp):not(.played *) {
   visibility: hidden;
+}
+
+/* A page seen before is drawn finished: scripts/motion.ts marks it. */
+.played .aside {
+  animation: none;
+}
+.played .stamp {
+  animation: none;
+  opacity: 0.88;
 }
