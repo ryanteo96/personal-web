@@ -3,7 +3,8 @@
 document.addEventListener('astro:before-preparation', (event) => {
   const load = event.loader;
   event.loader = async () => {
-    const cover = document.querySelector('.cover');
+    // Not the copy of the book that a phone's turn may be showing.
+    const cover = document.querySelector('.hold > .book > .cover');
     // Quick pages, which is nearly all of them, never flash it.
     const timer = setTimeout(() => cover?.replaceChildren('Loading…'), 400);
     try {

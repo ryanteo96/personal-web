@@ -1,7 +1,8 @@
 /* The notebook kit's objects: elastic band, paperclip, and the card cover while a page loads. */
 
-/* The band holds the book, so a turning page (z-index 3) passes over it. */
-.spread::after {
+/* The band holds the book, so a turning page (z-index 3) passes over it. The back of a phone's sheet is
+   a copy of the spread whose ::after is already its shading (styles/curl.css). */
+.spread:not(.curl-back)::after {
   content: '';
   position: absolute;
   z-index: 2;
@@ -14,11 +15,6 @@
   box-shadow: 2px 0 4px rgb(0 0 0 / 0.3);
   pointer-events: none;
 }
-/* A phone turns a copy of the whole spread; the band stays behind on the book. */
-.curl .spread::after {
-  content: none;
-}
-
 .slip {
   position: relative;
 }
@@ -67,7 +63,7 @@
 
 @media (max-width: 760px) {
   /* Inside the narrower page margin, clear of the text. */
-  .spread::after {
+  .spread:not(.curl-back)::after {
     right: 6px;
     width: 8px;
   }
