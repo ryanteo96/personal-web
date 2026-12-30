@@ -1,16 +1,30 @@
 /* The overlay the page curl builds in src/scripts/curl.ts. Nothing here clips the book. */
 .curl {
   position: absolute;
-  inset: 0;
   z-index: 3;
+  overflow: clip;
   pointer-events: none;
 }
-.curl-fill {
+.curl-stage,
+.curl-half,
+.curl-still {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
 }
-.curl-shadow {
+.curl-half,
+.curl-shadow,
+.curl-below {
   overflow: hidden;
+}
+.curl-shadow,
+.curl-below {
+  position: absolute;
+}
+/* Over the elastic band. */
+.curl-lift {
+  z-index: 2;
 }
 .curl-strip {
   position: absolute;
@@ -33,32 +47,37 @@
     rgb(60 45 20 / 0.14)
   );
 }
-/* Kept on layers of their own, so a phone moves and clips them without repainting the paper. */
-.curl-scene,
+/* Kept on layers of their own, so moving, clipping and fading them paints nothing. */
+.curl-half,
+.curl-still,
 .curl-back,
-.curl-shade {
+.curl-strip {
   will-change: transform;
+}
+.curl-wash,
+.curl-below {
+  will-change: opacity;
 }
 .curl-scene {
   position: absolute;
   overflow: hidden;
 }
-.curl-scene[hidden] {
-  display: none;
-}
-.curl-lift {
-  filter: drop-shadow(0 0 14px rgb(0 0 0 / 0.28));
-}
 .curl-back {
   overflow: hidden;
   background-color: var(--paper);
+  box-shadow: 0 0 28px rgb(0 0 0 / 0.28);
+  transform-origin: 0 0;
 }
+/* The book's elastic band, on a phone's copy of the spread. */
 .curl-back::after {
-  content: '';
+  display: none;
+}
+.curl-wash {
   position: absolute;
   inset: 0;
-  background: rgb(244 240 230 / 0.18);
-  opacity: var(--wash, 1); /* clears as the sheet lands, so the page doesn't darken all at once */
+  background: rgb(
+    244 240 230 / 0.18
+  ); /* clears as the sheet lands, so the page doesn't darken all at once */
   box-shadow: inset 0 0 14px rgb(0 0 0 / 0.25);
 }
 .curl-bleed > .page {
@@ -77,10 +96,10 @@ html.turning {
   touch-action: none;
 }
 
-/* No filter may animate on phones; the sheet keeps its static inset shadow. */
+/* A phone's sheet keeps to its inset shadow. */
 @media (max-width: 760px) {
-  .curl-lift {
-    filter: none;
+  .curl-back {
+    box-shadow: none;
   }
 }
 
