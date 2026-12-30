@@ -1,4 +1,4 @@
-// What the postcard sends, checked and saved. No Cloudflare imports, so tests can call it.
+// What the postcard sends: checked, saved and emailed. No Cloudflare imports, so tests can call it.
 
 export const abouts = ['Hiring', 'Freelance project', 'Just saying hi'];
 export const limits = { name: 100, email: 254, message: 4000 };
@@ -6,9 +6,71 @@ export const limits = { name: 100, email: 254, message: 4000 };
 /** Cloudflare's published test secret, which accepts its dummy token and nothing else. */
 const testSecret = '1x0000000000000000000000000000000AA';
 
+interface Statement {
+  bind(...values: (string | number)[]): Statement;
+  run(): Promise<unknown>;
+  first<T>(): Promise<T | null>;
+  all<T>(): Promise<{ results: T[] }>;
+}
+
 export interface Env {
-  DB?: { prepare(sql: string): { bind(...values: string[]): { run(): Promise<unknown> } } };
+  DB?: { prepare(sql: string): Statement };
   TURNSTILE_SECRET?: string;
+  RESEND_API_KEY?: string;
+  /** Where messages are emailed: the address the Resend account is registered with. */
+  CONTACT_TO?: string;
+}
+
+interface Message {
+  id: number;
+  name: string;
+  email: string;
+  about: string;
+  message: string;
+}
+
+/** Emails a saved message and marks it sent. A failure leaves it unsent, for the daily job. */
+async function deliver({ DB, RESEND_API_KEY, CONTACT_TO }: Env, message: Message, fetcher: typeof fetch) {
+  try {
+    if (!RESEND_API_KEY || !CONTACT_TO) throw new Error('RESEND_API_KEY or CONTACT_TO is not set');
+    const response = await fetcher('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${RESEND_API_KEY}`,
+        'content-type': 'application/json',
+        // If Resend took an earlier try that looked failed here, a repeat is not sent again.
+        // shortcut: Resend forgets a key after 24 hours, so a later daily re-send can still duplicate;
+        // record the attempt in D1 if that ever happens.
+        'idempotency-key': `contact-message-${message.id}`,
+      },
+      body: JSON.stringify({
+        // Resend's own sender, which may only write to the account's address. There is no custom domain.
+        from: 'Notebook <onboarding@resend.dev>',
+        to: CONTACT_TO,
+        reply_to: message.email,
+        subject: `${message.about}: ${message.name}`,
+        text: `${message.message}\n\n${message.name} <${message.email}>`,
+      }),
+      // The visitor is waiting for the Stamp.
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error(`Resend answered ${response.status}: ${await response.text()}`);
+    await DB!.prepare('UPDATE messages SET emailed = 1 WHERE id = ?').bind(message.id).run();
+  } catch (error) {
+    console.error(`Could not email message ${message.id}`, error);
+  }
+}
+
+/** The daily job: re-send what never went, then delete what is over 12 months old. */
+export async function daily(env: Env, fetcher: typeof fetch = fetch) {
+  // shortcut: 40 a run stays inside the free plan's 50 queries, and 40 that Resend always refuses
+  // would hold back the rest. Page through them if a backlog ever gets that big.
+  const { results } = await env.DB!.prepare(
+    'SELECT id, name, email, about, message FROM messages WHERE emailed = 0 ORDER BY id LIMIT 40',
+  ).all<Message>();
+  for (const message of results) await deliver(env, message, fetcher);
+  // Only emailed ones: an unsent message has no other copy.
+  await env.DB!.prepare("DELETE FROM messages WHERE emailed = 1 AND created_at < datetime('now', '-12 months')").run();
 }
 
 const reply = (status: number, error?: string) => Response.json(error ? { error } : { ok: true }, { status });
@@ -54,13 +116,16 @@ export async function contact(request: Request, env: Env, fetcher: typeof fetch 
     return reply(502, "Couldn't check that you're human. Please try again.");
   }
 
+  let saved: { id: number };
   try {
-    await env.DB!.prepare('INSERT INTO messages (name, email, about, message) VALUES (?, ?, ?, ?)')
+    saved = (await env.DB!.prepare('INSERT INTO messages (name, email, about, message) VALUES (?, ?, ?, ?) RETURNING id')
       .bind(name, email, about, message)
-      .run();
+      .first<{ id: number }>())!;
   } catch (error) {
     console.error('Could not save a message', error);
     return reply(500, "Your message wasn't saved.");
   }
+  // The message is safe now, so the visitor gets the Stamp whether or not this works.
+  await deliver(env, { id: saved.id, name, email, about, message }, fetcher);
   return reply(200);
 }
