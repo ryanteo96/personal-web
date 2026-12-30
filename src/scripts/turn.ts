@@ -243,11 +243,13 @@ document.addEventListener(
   (start) => {
     const target = start.target as Element;
     const [touch] = start.touches;
+    const at = order(location.pathname);
     const step = touch.clientX < SIDE ? -1 : touch.clientX > innerWidth - SIDE ? 1 : 0;
     // Where there is no page to turn to, the gesture stays the browser's.
     if (
       !step ||
-      !pages[order(location.pathname) + step] ||
+      at < 0 ||
+      !pages[at + step] ||
       start.touches.length > 1 ||
       !start.cancelable ||
       !target.closest('.hold') ||
