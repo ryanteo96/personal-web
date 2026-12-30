@@ -63,6 +63,12 @@
     font-size: 11px;
   }
 }
+/* A date broken over three lines is hard to scan. Narrower than this, one line does not fit. */
+@media (min-width: 375px) and (max-width: 760px) {
+  .life table[aria-label='Races'] td:nth-child(2) {
+    white-space: nowrap;
+  }
+}
 
 /* Taped photos. */
 .life .photo {

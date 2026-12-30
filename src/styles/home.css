@@ -142,3 +142,13 @@
     translate: 0 55%;
   }
 }
+
+/* Links on a line of their own get a thumb's height without moving anything. */
+@media (max-width: 760px) {
+  .take-cv a,
+  .leaf section > p > a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
