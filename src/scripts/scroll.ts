@@ -1,7 +1,6 @@
-// Scroll motion: Lenis smooths the wheel, and Life's items tape on as they are scrolled to.
+// Scroll motion: Life's items tape on as they are scrolled to.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,21 +11,6 @@ const items =
 const tape = { opacity: 0, y: -40, scale: 1.12, ease: 'power3.out' };
 const desktop = '(min-width: 761px) and (prefers-reduced-motion: no-preference)';
 const phone = '(max-width: 760px) and (prefers-reduced-motion: no-preference)';
-
-// One for the whole visit. Touch scrolling stays native.
-let lenis: Lenis | undefined;
-gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-  const smooth = new Lenis({ lerp: 0.1 });
-  const raf = (seconds: number) => smooth.raf(seconds * 1000);
-  smooth.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add(raf);
-  lenis = smooth;
-  return () => {
-    gsap.ticker.remove(raf);
-    smooth.destroy();
-    lenis = undefined;
-  };
-});
 
 let page: gsap.MatchMedia | undefined;
 
@@ -96,7 +80,6 @@ function setUp() {
 setUp();
 
 document.addEventListener('astro:before-swap', (event) => {
-  lenis?.stop(); // or a wheel still gliding carries on down the new page
   page?.revert();
   const { swap } = event;
   event.swap = () => {
@@ -105,9 +88,4 @@ document.addEventListener('astro:before-swap', (event) => {
     setUp();
     ScrollTrigger.refresh();
   };
-});
-
-document.addEventListener('astro:after-swap', () => {
-  lenis?.start();
-  lenis?.resize();
 });
