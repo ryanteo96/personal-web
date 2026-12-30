@@ -1,0 +1,24 @@
+name: PR description
+
+# AGENTS.md: no AI attribution. Some tools append it anyway, so take it out.
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  strip:
+    name: Strip attribution
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          gh api "$PR" --jq '.body // ""' > before.md
+          node .github/strip-attribution.js < before.md > after.md
+          cmp -s before.md after.md || gh api -X PATCH "$PR" -F body=@after.md --silent

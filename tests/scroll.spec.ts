@@ -97,6 +97,38 @@ test.describe('with every section filled', () => {
       .toBeLessThan(10);
   });
 
+  test('going back a second time returns to the latest place, not the first', async ({ page }) => {
+    await page.goto('/life/');
+    const scrolled = async (by: number) => {
+      await page.mouse.wheel(0, by);
+      let at = 0;
+      await expect
+        .poll(async () => at - (at = await page.evaluate(() => scrollY)), { intervals: [300] })
+        .toBe(0);
+      return at;
+    };
+    const landed = async (path: RegExp) => {
+      await expect(page).toHaveURL(path);
+      await expect(page.locator('html')).not.toHaveClass(/turning/);
+    };
+    const near = (y: number) =>
+      expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(10);
+
+    const first = await scrolled(400);
+    await page.getByRole('link', { name: 'Contact' }).click();
+    await landed(/contact/);
+    await page.goBack();
+    await landed(/life/);
+    await near(first);
+    const second = await scrolled(500);
+    expect(second - first).toBeGreaterThan(100);
+    await page.goForward();
+    await landed(/contact/);
+    await page.goBack();
+    await landed(/life/);
+    await near(second);
+  });
+
   test('nothing that tapes on can take keyboard focus', async ({ page }) => {
     await page.goto('/life/');
     await expect(page.locator(items).locator('a, button, input, [tabindex]')).toHaveCount(0);

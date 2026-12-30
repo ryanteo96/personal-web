@@ -63,6 +63,22 @@ test('after Accept, each page counts once, and the choice can be taken back', as
   expect(await page.evaluate(() => document.cookie)).not.toContain('_ga');
 });
 
+test('accepting before the page has finished loading counts it once', async ({ page }) => {
+  let finish!: () => void;
+  const held = new Promise<void>((resolve) => (finish = resolve));
+  await page.route(/\.woff2$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await slip(page).getByRole('button', { name: 'Accept' }).click();
+  expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
+  finish();
+  await page.waitForLoadState('load');
+  await turnTo(page, 'Experience', '/experience/');
+  await expect.poll(() => views(page)).toEqual(['/', '/experience/']);
+});
+
 test('declining in one tab stops page views in another that is already open', async ({
   page,
   context,

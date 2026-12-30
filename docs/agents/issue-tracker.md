@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+Cloud sessions refuse `gh issue` and `gh pr`. There, use REST: `gh api repos/ryanteo96/personal-web/issues` (read, create, comment with `/<n>/comments`, close with `-X PATCH -f state=closed`).
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
