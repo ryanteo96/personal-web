@@ -12,9 +12,11 @@ jobs:
   test:
     name: Build, types, Playwright and axe
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # --only-changed compares with the base branch
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
@@ -23,8 +25,11 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm test
+      # A flaky test usually passes once. Changed test files have to pass ten times over.
+      - if: github.event_name == 'pull_request'
+        run: npx playwright test --only-changed=origin/$GITHUB_BASE_REF --repeat-each=10 --pass-with-no-tests
 
   lighthouse:
     name: Lighthouse budget
