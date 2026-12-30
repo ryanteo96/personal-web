@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openLid } from './lid';
 
 const curl = (page: Page) => page.locator('.curl');
 
@@ -62,6 +63,7 @@ test('a tap on either outer edge turns the page', async ({ page }) => {
 
 test('there is nothing to turn past the first and last pages', async ({ page }) => {
   await open(page, '/');
+  await openLid(page);
   await tap(page, 'left');
   await page.goto('/contact/');
   await tap(page, 'right');

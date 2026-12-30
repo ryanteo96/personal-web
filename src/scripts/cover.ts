@@ -1,4 +1,4 @@
-// A page that is slow to arrive shows the notebook's card cover until it does.
+// A page that is slow to arrive shows the notebook's leather cover until it does.
 // Imported before turn.ts, so this wraps the fetch alone and not the curl after it.
 document.addEventListener('astro:before-preparation', (event) => {
   const load = event.loader;

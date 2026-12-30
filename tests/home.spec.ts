@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { openLid } from './lid';
 
 test('the name stays on its Page and the Aside clears what follows, at every width', async ({
   page,
 }) => {
   await page.goto('/');
+  await openLid(page);
   for (const width of [360, 761, 900, 1024, 1280, 1600]) {
     await page.setViewportSize({ width, height: 800 });
     const { spare, gap } = await page.evaluate(() => {

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { filled } from '../playwright.config';
+import { openLid } from './lid';
 
 const pdf = '/ryan-teo-resume.pdf';
 const links = `a[href="${pdf}"]`;
@@ -33,6 +34,7 @@ for (const [path, name] of [
     });
     await page.goto(filled + path);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (path === '/') await openLid(page);
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page).toHaveURL(filled + pdf);
     // A fetch here would be the router prefetching it, or loading it to curl to.

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type Page } from '@playwright/test';
 import { contact, daily, type Env } from '../src/contact';
 import { linkedin } from '../src/site';
+import { openLid } from './lid';
 
 const valid = {
   name: 'Ada Lovelace',
@@ -316,6 +317,7 @@ test('a blocked Turnstile is asked for once, and the postcard says so', async ({
 
 test('"Ask about a project" opens the postcard on freelance work', async ({ page }) => {
   await page.goto('/');
+  await openLid(page);
   await page.getByRole('link', { name: 'Ask about a project' }).click();
   // A phone's turn shows a copy of the postcard until it lands.
   await expect(page.locator('html')).not.toHaveClass(/turning/);

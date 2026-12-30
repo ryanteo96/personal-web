@@ -1,4 +1,4 @@
-/* The notebook kit's objects: elastic band, paperclip, and the card cover while a page loads. */
+/* The notebook kit's objects: elastic band, paperclip, and the leather cover while a page loads. */
 
 /* The band holds the book, so a turning page (z-index 3) passes over it. The back of a phone's sheet is
    a copy of the spread whose ::after is already its shading (styles/curl.css). */
@@ -39,16 +39,11 @@
   padding: 40px 48px;
   border-radius: 6px;
   font: 13px var(--mono);
-  color: #2a1e10;
-  /* The darker left strip is the spine. */
+  color: #f6ead2;
   background:
-    linear-gradient(
-      90deg,
-      rgb(40 25 5 / 0.35) 24px,
-      rgb(255 235 200 / 0.25) 26px,
-      transparent 30px
-    ),
-    var(--grain), #b48a5a;
+    var(--spine),
+    url('../assets/textures/wear.webp') 0 0 / 100% 100%,
+    var(--leather);
 }
 .cover:empty {
   display: none;

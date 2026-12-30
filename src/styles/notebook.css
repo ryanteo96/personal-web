@@ -29,6 +29,9 @@
   --hand: 'Caveat', cursive;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --grain: url('../assets/textures/grain.webp');
+  --leather:
+    linear-gradient(115deg, rgb(255 238 212 / 0.2), transparent 42%, rgb(0 0 0 / 0.3)),
+    url('../assets/textures/leather.webp') 0 0 / 320px, #5a3520;
 }
 
 *,
@@ -66,14 +69,14 @@ h1 {
   touch-action: pan-y pinch-zoom;
 }
 
-/* Kraft cover edge around the pages. */
+/* Leather cover edge around the pages. */
 .book {
   position: relative;
   max-width: 1160px;
   margin: 36px auto 0;
   padding: 12px;
   border-radius: 10px;
-  background: var(--grain), linear-gradient(120deg, #b98f5f, #94693d);
+  background: var(--leather);
   box-shadow:
     inset 1px 1px 0 rgb(255 235 200 / 0.45),
     6px 10px 18px rgb(0 0 0 / 0.45),

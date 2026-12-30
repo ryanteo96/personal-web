@@ -7,6 +7,8 @@ export const slash = (path: string) => path.replace(/\/?$/, '/');
 
 // On the Pages and not the spread, as a desktop's turning sheet copies only a Page.
 export function markPlayed(doc: Document, path: string) {
+  // Every page turned to comes through here, and Home is shut only when the site loads on it.
+  doc.querySelector('.shut')?.classList.remove('shut');
   if (!played.has(slash(path))) return;
   for (const page of doc.querySelectorAll('.spread > .page')) page.classList.add('played');
 }

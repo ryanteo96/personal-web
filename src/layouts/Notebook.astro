@@ -10,8 +10,10 @@ import '../styles/life.css';
 import '../styles/contact.css';
 import '../styles/consent.css';
 import '../styles/objects.css';
+import '../styles/lid.css';
 import interTight from '../assets/fonts/inter-tight.woff2?url';
 import Consent from '../components/Consent.astro';
+import Lid from '../components/Lid.astro';
 import { pages } from '../site';
 
 type Paper = 'dot' | 'ruled';
@@ -63,7 +65,8 @@ const fullTitle = `${title} — Ryan Teo`;
     {/* scripts/scroll.ts pins the inner div, with the outer as its spacer. */}
     <div>
       <div class="hold">
-        <div class="book">
+        {/* Home arrives shut, and scripts/lid.ts opens it. */}
+        <div class:list={['book', path === '/' && 'shut']}>
           <nav class="tabs" aria-label="Pages" transition:persist>
             {pages.map(({ href, label, tab }, i) => (
               <a
@@ -86,11 +89,13 @@ const fullTitle = `${title} — Ryan Teo`;
           </main>
           {/* Filled by scripts/cover.ts while a slow page loads. */}
           <div class="cover" role="status" data-year={new Date().getFullYear()}></div>
+          {path === '/' && <Lid />}
         </div>
       </div>
     </div>
     <script>
       import '../scripts/cover';
+      import '../scripts/lid';
       import '../scripts/turn';
       import '../scripts/motion';
       import '../scripts/scroll';
