@@ -46,7 +46,10 @@ for (const path of paths) {
         size: (await request.sizes()).responseBodySize,
       })),
     );
-    expect(sizes.filter(({ size }) => size > 200 * KB), 'images over 200 KB').toEqual([]);
+    expect(
+      sizes.filter(({ size }) => size > 200 * KB),
+      'images over 200 KB',
+    ).toEqual([]);
     const total = sizes.reduce((sum, { size }) => sum + size, 0);
     expect(total, 'all images').toBeLessThanOrEqual((path.startsWith('/life') ? 1024 : 400) * KB);
 
@@ -55,10 +58,16 @@ for (const path of paths) {
       .evaluateAll((scripts) => scripts.map((script) => script.getAttribute('src')));
     expect(blocking, 'render-blocking scripts').toEqual([]);
 
-    expect(fonts.filter((url) => !url.startsWith(baseURL!)), 'fonts not self-hosted').toEqual([]);
+    expect(
+      fonts.filter((url) => !url.startsWith(baseURL!)),
+      'fonts not self-hosted',
+    ).toEqual([]);
     const preloaded = await page
       .locator('link[rel="preload"][as="font"]')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-    expect(preloaded.filter((href) => !/inter-?tight/i.test(href)), 'preloaded fonts').toEqual([]);
+    expect(
+      preloaded.filter((href) => !/inter-?tight/i.test(href)),
+      'preloaded fonts',
+    ).toEqual([]);
   });
 }

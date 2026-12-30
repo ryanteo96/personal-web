@@ -52,7 +52,10 @@ const updated = new Intl.DateTimeFormat('en-GB', {
     <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ryan Teo, Senior Software Engineer, written on a page of a paper notebook on a wooden desk" />
+    <meta
+      property="og:image:alt"
+      content="Ryan Teo, Senior Software Engineer, written on a page of a paper notebook on a wooden desk"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
     <link rel="preload" href={interTight} as="font" type="font/woff2" crossorigin />
@@ -67,25 +70,38 @@ const updated = new Intl.DateTimeFormat('en-GB', {
       <div class="hold">
         <div class="book">
           <nav class="tabs" aria-label="Pages" transition:persist>
-            {
-              pages.map(({ href, label, tab }, i) => (
-                <a href={href} data-astro-prefetch="load" style={{ '--tab': tab }} aria-current={href === path ? 'page' : undefined}>
-                  <span aria-hidden="true">0{i + 1}</span> {label}
-                </a>
-              ))
-            }
+            {pages.map(({ href, label, tab }, i) => (
+              <a
+                href={href}
+                data-astro-prefetch="load"
+                style={{ '--tab': tab }}
+                aria-current={href === path ? 'page' : undefined}
+              >
+                <span aria-hidden="true">0{i + 1}</span> {label}
+              </a>
+            ))}
           </nav>
           <main class:list={['spread', verso === leaf && verso]}>
-            <div class:list={['page', 'verso', verso]}><slot name="verso" /></div>
-            <div class:list={['page', 'leaf', leaf]}><slot /></div>
+            <div class:list={['page', 'verso', verso]}>
+              <slot name="verso" />
+            </div>
+            <div class:list={['page', 'leaf', leaf]}>
+              <slot />
+            </div>
           </main>
         </div>
       </div>
     </div>
     <footer>
-      {profiles.map(({ href, label }) => <a href={href}>{label}</a>)}
+      {profiles.map(({ href, label }) => (
+        <a href={href}>{label}</a>
+      ))}
       {cv && <a {...cv}>CV</a>}
-      {analytics && <button type="button" data-consent="open">Analytics choice</button>}
+      {analytics && (
+        <button type="button" data-consent="open">
+          Analytics choice
+        </button>
+      )}
       <span>Last updated {updated}</span>
     </footer>
     <script>

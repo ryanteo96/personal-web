@@ -13,13 +13,18 @@ test('the tabs reach every page, and each page is its own', async ({ page }) => 
     await expect(nav.locator('[aria-current="page"]')).toHaveText(new RegExp(label));
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page).toHaveTitle(`${label} — Ryan Teo`);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`^https://[^/]+${href}$`));
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      new RegExp(`^https://[^/]+${href}$`),
+    );
     seen.add((await page.locator('meta[name="description"]').getAttribute('content'))!);
   }
   expect(seen.size).toBe(pages.length);
 });
 
-test('nothing around the spread clips a turning page, and nothing scrolls sideways', async ({ page }) => {
+test('nothing around the spread clips a turning page, and nothing scrolls sideways', async ({
+  page,
+}) => {
   await page.goto('/');
   const clipping = await page.locator('.spread').evaluate((spread) => {
     const clipped: string[] = [];
@@ -30,5 +35,9 @@ test('nothing around the spread clips a turning page, and nothing scrolls sidewa
     return clipped;
   });
   expect(clipping).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
 });

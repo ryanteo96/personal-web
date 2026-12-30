@@ -9,14 +9,23 @@ const animation = (page: Page) => aside(page).evaluate((el) => getComputedStyle(
 test.beforeEach(async ({ page }) => {
   await page.route('**/life/', async (route) => {
     const response = await route.fetch();
-    const extra = '<p class="aside">and keep notes on everything else</p><p class="stamp">Open for<br>freelance</p>';
-    const body = (await response.text()).replace('</main>', `<template id="extra">${extra}</template></main>`);
+    const extra =
+      '<p class="aside">and keep notes on everything else</p><p class="stamp">Open for<br>freelance</p>';
+    const body = (await response.text()).replace(
+      '</main>',
+      `<template id="extra">${extra}</template></main>`,
+    );
     // Into the leaf, which is the last child of the spread.
-    await route.fulfill({ response, body: body.replace(/<\/div>\s*<template id="extra">(.*?)<\/template>/, '$1</div>') });
+    await route.fulfill({
+      response,
+      body: body.replace(/<\/div>\s*<template id="extra">(.*?)<\/template>/, '$1</div>'),
+    });
   });
 });
 
-test('after a turn the sheet lands, then the handwriting plays, then the Stamp', async ({ page }) => {
+test('after a turn the sheet lands, then the handwriting plays, then the Stamp', async ({
+  page,
+}) => {
   await page.goto('/experience/');
   await page.evaluate(() => {
     const seen = { sheetShowed: false, landed: 0, pressed: 0, dip: 0, blurred: false };
@@ -49,7 +58,11 @@ test('after a turn the sheet lands, then the handwriting plays, then the Stamp',
   await expect(aside(page)).toHaveCSS('animation-duration', '1.2s');
   expect(await stamp(page).evaluate((el) => el.style.filter)).toBe('');
   // The dip leaves no transform behind.
-  expect(await page.locator('.spread, .spread > .page').evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transform).join(''))).toBe('');
+  expect(
+    await page
+      .locator('.spread, .spread > .page')
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transform).join('')),
+  ).toBe('');
 });
 
 test('both are real text, waiting to play on a first load', async ({ page }) => {
@@ -71,7 +84,11 @@ for (const [name, use] of [
       expect(await animation(page)).toBe('none');
       expect(await opacity(page)).toBe('0.88');
       await page.waitForTimeout(1200);
-      expect(await page.locator('.spread, .page').evaluateAll((els) => els.filter((el) => el.style.transform).length)).toBe(0);
+      expect(
+        await page
+          .locator('.spread, .page')
+          .evaluateAll((els) => els.filter((el) => el.style.transform).length),
+      ).toBe(0);
     });
   });
 }

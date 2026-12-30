@@ -37,13 +37,16 @@ const order = (path: string) => pages.findIndex(({ href }) => href === slash(pat
 let swipedBack = false;
 let focusHeading = false;
 
-addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransition), { capture: true });
+addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransition), {
+  capture: true,
+});
 
 // Capture, so this runs before the router's own click handler, which skips prevented clicks.
 document.addEventListener(
   'click',
   (event) => {
-    if (current?.stage === 'turning' && (event.target as Element).closest('a[href]')) event.preventDefault();
+    if (current?.stage === 'turning' && (event.target as Element).closest('a[href]'))
+      event.preventDefault();
   },
   { capture: true },
 );
@@ -54,8 +57,14 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 document.addEventListener('pointerdown', (down) => {
   const target = down.target as Element;
   // Only bare paper, so links and text near the edges keep working. A zoomed page is for panning.
-  if (!down.isPrimary || down.button || down.ctrlKey || down.metaKey || down.shiftKey || current) return;
-  if (!target.matches('.page, .spread') || !getSelection()!.isCollapsed || (visualViewport?.scale ?? 1) > 1.01) return;
+  if (!down.isPrimary || down.button || down.ctrlKey || down.metaKey || down.shiftKey || current)
+    return;
+  if (
+    !target.matches('.page, .spread') ||
+    !getSelection()!.isCollapsed ||
+    (visualViewport?.scale ?? 1) > 1.01
+  )
+    return;
 
   const spread = target.closest<HTMLElement>('.spread')!;
   const box = spread.getBoundingClientRect();
@@ -135,12 +144,20 @@ document.addEventListener('pointerdown', (down) => {
   const options = { signal: stop.signal };
   addEventListener('pointermove', move, options);
   addEventListener('pointerup', up, options);
-  addEventListener('pointercancel', (event) => event.pointerId === down.pointerId && fallBack(), options);
+  addEventListener(
+    'pointercancel',
+    (event) => event.pointerId === down.pointerId && fallBack(),
+    options,
+  );
   // Keeps a sideways swipe from scrolling the page or going back in history.
-  addEventListener('touchmove', (event) => horizontal && event.cancelable && event.preventDefault(), {
-    ...options,
-    passive: false,
-  });
+  addEventListener(
+    'touchmove',
+    (event) => horizontal && event.cancelable && event.preventDefault(),
+    {
+      ...options,
+      passive: false,
+    },
+  );
 });
 
 document.addEventListener('astro:before-preparation', (event) => {

@@ -10,7 +10,13 @@
   // Without not_found_handling an unknown URL gets an empty 404, not dist/client/404.html.
   "assets": { "directory": "./dist/client", "not_found_handling": "404-page" },
   // Contact messages. Tables come from migrations/.
-  "d1_databases": [{ "binding": "DB", "database_name": "personal-web", "database_id": "63229aa9-f9c1-41d2-abb7-f6c778ce1fdb" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "personal-web",
+      "database_id": "63229aa9-f9c1-41d2-abb7-f6c778ce1fdb",
+    },
+  ],
   // `wrangler preview`, which builds every other branch, refuses to run without this.
-  "previews": {}
+  "previews": {},
 }

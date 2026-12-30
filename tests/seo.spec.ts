@@ -21,7 +21,8 @@ test('every page has its text, links and metadata without JS', async ({ page, re
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toBeVisible();
-    for (const { href } of pages) await expect(page.locator(`.tabs a[href="${href}"]`)).toBeVisible();
+    for (const { href } of pages)
+      await expect(page.locator(`.tabs a[href="${href}"]`)).toBeVisible();
 
     const title = await page.title();
     const description = (await content('meta[name="description"]'))!;
@@ -43,13 +44,18 @@ test('every page has its text, links and metadata without JS', async ({ page, re
 
   // A JPEG's size sits after its start-of-frame marker.
   const image = await (await request.get('/share.jpg')).body();
-  const frame = Math.max(image.indexOf(Buffer.from([0xff, 0xc0])), image.indexOf(Buffer.from([0xff, 0xc2])));
+  const frame = Math.max(
+    image.indexOf(Buffer.from([0xff, 0xc0])),
+    image.indexOf(Buffer.from([0xff, 0xc2])),
+  );
   expect([image.readUInt16BE(frame + 7), image.readUInt16BE(frame + 5)]).toEqual([1200, 630]);
 });
 
 test('Home names the site and the person', async ({ page }) => {
   await page.goto('/');
-  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  const data = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent())!,
+  );
   const [site, profile] = data['@graph'];
   expect(site).toEqual({ '@type': 'WebSite', name: 'Ryan Teo', url: absolute('/') });
   expect(profile['@type']).toBe('ProfilePage');
@@ -63,16 +69,24 @@ test('Home names the site and the person', async ({ page }) => {
   expect(profile.mainEntity.knowsAbout.length).toBeGreaterThan(0);
 });
 
-test('robots.txt blocks nothing and lists a sitemap of every page but the 404', async ({ request }) => {
+test('robots.txt blocks nothing and lists a sitemap of every page but the 404', async ({
+  request,
+}) => {
   expect(await (await request.get('/robots.txt')).text()).toBe(
     `User-agent: *\nAllow: /\n\nSitemap: ${absolute('/sitemap.xml')}\n`,
   );
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url);
-  expect(listed.sort()).toEqual(paths.filter((path) => path !== '/404.html').map(absolute).sort());
+  expect(listed.sort()).toEqual(
+    paths
+      .filter((path) => path !== '/404.html')
+      .map(absolute)
+      .sort(),
+  );
 });
 
 // The build output is what ships; a sitemap made at request time would miss it.
 test('the sitemap and robots.txt are static files', () => {
-  for (const file of ['sitemap.xml', 'robots.txt']) expect(readFileSync(`dist/client/${file}`, 'utf8')).toBeTruthy();
+  for (const file of ['sitemap.xml', 'robots.txt'])
+    expect(readFileSync(`dist/client/${file}`, 'utf8')).toBeTruthy();
 });

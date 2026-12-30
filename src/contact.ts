@@ -30,7 +30,11 @@ interface Message {
 }
 
 /** Emails a saved message and marks it sent. A failure leaves it unsent, for the daily job. */
-async function deliver({ DB, RESEND_API_KEY, CONTACT_TO }: Env, message: Message, fetcher: typeof fetch) {
+async function deliver(
+  { DB, RESEND_API_KEY, CONTACT_TO }: Env,
+  message: Message,
+  fetcher: typeof fetch,
+) {
   try {
     if (!RESEND_API_KEY || !CONTACT_TO) throw new Error('RESEND_API_KEY or CONTACT_TO is not set');
     const response = await fetcher('https://api.resend.com/emails', {
@@ -54,7 +58,8 @@ async function deliver({ DB, RESEND_API_KEY, CONTACT_TO }: Env, message: Message
       // The visitor is waiting for the Stamp.
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new Error(`Resend answered ${response.status}: ${await response.text()}`);
+    if (!response.ok)
+      throw new Error(`Resend answered ${response.status}: ${await response.text()}`);
     await DB!.prepare('UPDATE messages SET emailed = 1 WHERE id = ?').bind(message.id).run();
   } catch (error) {
     console.error(`Could not email message ${message.id}`, error);
@@ -65,17 +70,28 @@ async function deliver({ DB, RESEND_API_KEY, CONTACT_TO }: Env, message: Message
 export async function daily(env: Env, fetcher: typeof fetch = fetch) {
   // shortcut: 40 a run stays inside the free plan's 50 queries, and 40 that Resend always refuses
   // would hold back the rest. Page through them if a backlog ever gets that big.
-  const { results } = await env.DB!.prepare(
-    'SELECT id, name, email, about, message FROM messages WHERE emailed = 0 ORDER BY id LIMIT 40',
-  ).all<Message>();
+  const { results } = await env
+    .DB!.prepare(
+      'SELECT id, name, email, about, message FROM messages WHERE emailed = 0 ORDER BY id LIMIT 40',
+    )
+    .all<Message>();
   for (const message of results) await deliver(env, message, fetcher);
   // Only emailed ones: an unsent message has no other copy.
-  await env.DB!.prepare("DELETE FROM messages WHERE emailed = 1 AND created_at < datetime('now', '-12 months')").run();
+  await env
+    .DB!.prepare(
+      "DELETE FROM messages WHERE emailed = 1 AND created_at < datetime('now', '-12 months')",
+    )
+    .run();
 }
 
-const reply = (status: number, error?: string) => Response.json(error ? { error } : { ok: true }, { status });
+const reply = (status: number, error?: string) =>
+  Response.json(error ? { error } : { ok: true }, { status });
 
-export async function contact(request: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function contact(
+  request: Request,
+  env: Env,
+  fetcher: typeof fetch = fetch,
+): Promise<Response> {
   // Test keys stand in on this computer only. Anywhere else, a missing or test key refuses.
   const local = ['localhost', '127.0.0.1'].includes(new URL(request.url).hostname);
   const secret = env.TURNSTILE_SECRET || (local ? testSecret : '');
@@ -84,7 +100,8 @@ export async function contact(request: Request, env: Env, fetcher: typeof fetch 
   }
 
   // Far more than the longest valid postcard, so nothing bigger is read.
-  if (Number(request.headers.get('content-length')) > 64 * 1024) return reply(413, 'That message is too long.');
+  if (Number(request.headers.get('content-length')) > 64 * 1024)
+    return reply(413, 'That message is too long.');
   const form = await request.formData().catch(() => null);
   if (!form) return reply(400, "That didn't arrive as a postcard.");
   const field = (key: string) => {
@@ -97,20 +114,28 @@ export async function contact(request: Request, env: Env, fetcher: typeof fetch 
   const about = field('about');
   // Forms send line breaks as CRLF; the textarea's maxlength counts them as one character.
   const message = field('message').replaceAll('\r\n', '\n');
-  if (!name || name.length > limits.name || /[\r\n]/.test(name)) return reply(400, 'Add your name, up to 100 characters.');
-  if (email.length > limits.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, 'Check your email address.');
+  if (!name || name.length > limits.name || /[\r\n]/.test(name))
+    return reply(400, 'Add your name, up to 100 characters.');
+  if (email.length > limits.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return reply(400, 'Check your email address.');
   if (!abouts.includes(about)) return reply(400, "Choose what it's about.");
-  if (!message || message.length > limits.message) return reply(400, 'Write a message, up to 4000 characters.');
+  if (!message || message.length > limits.message)
+    return reply(400, 'Write a message, up to 4000 characters.');
 
   const token = field('cf-turnstile-response');
-  if (!token || token.length > 2048) return reply(403, "The check that you're human didn't finish. Please try again.");
+  if (!token || token.length > 2048)
+    return reply(403, "The check that you're human didn't finish. Please try again.");
   const body = new URLSearchParams({ secret, response: token });
   const ip = request.headers.get('cf-connecting-ip');
   if (ip) body.set('remoteip', ip);
   try {
-    const checked = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
+    const checked = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body,
+    });
     const { success } = (await checked.json()) as { success?: boolean };
-    if (success !== true) return reply(403, "The check that you're human failed. Please try again.");
+    if (success !== true)
+      return reply(403, "The check that you're human failed. Please try again.");
   } catch (error) {
     console.error('Turnstile check failed to run', error);
     return reply(502, "Couldn't check that you're human. Please try again.");
@@ -118,7 +143,10 @@ export async function contact(request: Request, env: Env, fetcher: typeof fetch 
 
   let saved: { id: number };
   try {
-    saved = (await env.DB!.prepare('INSERT INTO messages (name, email, about, message) VALUES (?, ?, ?, ?) RETURNING id')
+    saved = (await env
+      .DB!.prepare(
+        'INSERT INTO messages (name, email, about, message) VALUES (?, ?, ?, ?) RETURNING id',
+      )
       .bind(name, email, about, message)
       .first<{ id: number }>())!;
   } catch (error) {

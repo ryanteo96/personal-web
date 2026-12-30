@@ -15,14 +15,17 @@ let choice: string | null = null;
 function read() {
   try {
     choice = localStorage.getItem(key);
-  } catch {}
+  } catch {
+    // Keep the answer already held.
+  }
 }
 read();
 
 /** The footer button that reopened the slip, to hand focus back to. */
 let opener: HTMLElement | undefined;
 
-const view = () => window.gtag!('event', 'page_view', { page_location: location.href, page_title: document.title });
+const view = () =>
+  window.gtag!('event', 'page_view', { page_location: location.href, page_title: document.title });
 
 function start() {
   Object.assign(window, { [`ga-disable-${id}`]: false });
@@ -30,11 +33,16 @@ function start() {
   window.dataLayer = [];
   window.gtag = function () {
     // gtag.js reads the arguments object itself, not a copy of it in an array.
+    // eslint-disable-next-line prefer-rest-params
     window.dataLayer!.push(arguments);
   };
   window.gtag('js', new Date());
   // Page views are sent here, one per turn, so the automatic one is off.
-  window.gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+  window.gtag('config', id, {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
@@ -58,7 +66,9 @@ function answer(next: 'granted' | 'denied') {
   choice = next;
   try {
     localStorage.setItem(key, next);
-  } catch {}
+  } catch {
+    // Not saved; `choice` still holds it.
+  }
   slip!.hidden = true;
   opener?.focus();
   opener = undefined;
