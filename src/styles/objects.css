@@ -1,0 +1,77 @@
+/* The notebook kit's objects: elastic band, paperclip, and the card cover while a page loads. */
+
+/* The band holds the book, so a turning page (z-index 3) passes over it. */
+.spread::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  bottom: -6px;
+  right: 18px;
+  width: 12px;
+  border-radius: 3px;
+  background: #1b1a17;
+  box-shadow: 2px 0 4px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+/* A phone turns a copy of the whole spread; the band stays behind on the book. */
+.curl .spread::after {
+  content: none;
+}
+
+.slip {
+  position: relative;
+}
+.slip::before {
+  content: '';
+  position: absolute;
+  top: -22px;
+  right: 24px;
+  width: 20px;
+  height: 45px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 90' fill='none' stroke='%23857f72' stroke-width='3'%3E%3Cpath d='M30 20v52a10 10 0 01-20 0V14a7 7 0 0114 0v52'/%3E%3C/svg%3E");
+}
+
+.cover {
+  position: absolute;
+  z-index: 4;
+  /* Over the pages: the book's own padding in from its edge. */
+  inset: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 48px;
+  border-radius: 6px;
+  font: 13px var(--mono);
+  color: #2a1e10;
+  /* The darker left strip is the spine. */
+  background:
+    linear-gradient(
+      90deg,
+      rgb(40 25 5 / 0.35) 24px,
+      rgb(255 235 200 / 0.25) 26px,
+      transparent 30px
+    ),
+    var(--grain), #b48a5a;
+}
+.cover:empty {
+  display: none;
+}
+/* Sticky, so it is on screen however far down a long phone page the reader was. */
+.cover::before {
+  content: 'Vol. ' attr(data-year);
+  position: sticky;
+  top: 40px;
+  margin-bottom: 8px;
+  font: 700 20px var(--print);
+}
+
+@media (max-width: 760px) {
+  /* Inside the narrower page margin, clear of the text. */
+  .spread::after {
+    right: 6px;
+    width: 8px;
+  }
+  .cover {
+    inset: 6px;
+  }
+}
