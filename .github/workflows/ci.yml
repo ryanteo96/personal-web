@@ -25,7 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps chromium
       - run: npm test
       # A flaky test usually passes once. Changed test files have to pass ten times over.
       - if: github.event_name == 'pull_request'
