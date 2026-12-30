@@ -82,7 +82,7 @@ test.describe('with every section filled', () => {
     await page.goto('/life/');
     await page.mouse.wheel(0, 900);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
-    // Lenis glides for about a second. Read where it comes to rest, not a point on the way.
+    // Read where the scroll comes to rest, not a point on the way.
     let left = 0;
     await expect
       .poll(async () => left - (left = await page.evaluate(() => scrollY)), { intervals: [300] })
@@ -100,7 +100,10 @@ test.describe('with every section filled', () => {
   test('going back a second time returns to the latest place, not the first', async ({ page }) => {
     await page.goto('/life/');
     const scrolled = async (by: number) => {
+      const from = await page.evaluate(() => scrollY);
       await page.mouse.wheel(0, by);
+      // The wheel lands a few frames later, so wait for it to move before reading where it rests.
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 100);
       let at = 0;
       await expect
         .poll(async () => at - (at = await page.evaluate(() => scrollY)), { intervals: [300] })
@@ -137,11 +140,10 @@ test.describe('with every section filled', () => {
   test.describe('reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    test('items are in place, with no pin and no smoothing', async ({ page }) => {
+    test('items are in place, with no pin', async ({ page }) => {
       await page.goto('/life/');
       expect(Math.min(...(await opacities(page)))).toBe(1);
       await expect(page.locator('.pin-spacer')).toHaveCount(0);
-      await expect(page.locator('html')).not.toHaveClass(/lenis/);
     });
   });
 });
