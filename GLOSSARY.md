@@ -11,6 +11,10 @@ Two facing pages of the notebook, as shown on desktop.
 A single sheet of the notebook. A phone shows one Page where desktop shows a Spread.
 _Avoid_: screen, view
 
+**Lid**:
+The notebook's worn leather front. Home loads with it shut, and it opens onto the Spread.
+_Avoid_: splash, intro
+
 **Aside**:
 A handwritten note in pencil-blue ink, at most one per screen.
 _Avoid_: annotation, scribble

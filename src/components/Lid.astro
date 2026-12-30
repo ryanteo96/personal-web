@@ -1,0 +1,22 @@
+---
+// The notebook shut on the desk. styles/lid.css shows it only while the book is .shut.
+---
+
+<div class="board"></div>
+<p class="hint" aria-hidden="true">
+  Tap to pick up
+</p>
+<div class="lid">
+  <div class="flap">
+    <button type="button" class="front" aria-label="Open Ryan Teo's journal">
+      <span class="name">Ryan Teo</span>
+      <span class="cord"></span>
+    </button>
+    {/* scripts/lid.ts copies the left Page here, for the desktop Lid to land on. */}
+    <div class="back" inert></div>
+  </div>
+</div>
+<script is:inline>
+  // Opens the book anyway if scripts/lid.ts never arrives.
+  setTimeout(() => document.querySelector('.shut:not(.ready)')?.classList.remove('shut'), 6000);
+</script>

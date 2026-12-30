@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openLid } from './lid';
 
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name });
@@ -103,6 +104,7 @@ test('a swipe back the browser already animated does not curl again', async ({ p
 
 test('any other internal link moves focus to the new page h1', async ({ page }) => {
   await open(page);
+  await openLid(page);
   await page
     .locator('.leaf')
     .evaluate((leaf) =>
@@ -204,7 +206,7 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
   expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
 });
 
-test('a slow page shows the card cover until it arrives', async ({ page }) => {
+test('a slow page shows the leather cover until it arrives', async ({ page }) => {
   await page.route('**/experience/', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();

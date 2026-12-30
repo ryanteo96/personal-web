@@ -1,0 +1,316 @@
+/* The Lid: Home's notebook, shut on the desk until it is picked up. With JS off or reduced motion the
+   book is simply open. Only transforms and opacity move, so opening it repaints nothing. */
+:root {
+  --spine: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.42),
+    rgb(255 235 200 / 0.14) 15px,
+    rgb(0 0 0 / 0.08) 25px,
+    rgb(0 0 0 / 0.5) 34px,
+    rgb(255 235 200 / 0.26) 38px,
+    transparent 40px
+  );
+}
+.board,
+.lid,
+.hint {
+  display: none;
+}
+
+/* The cord and its tag, on the Lid and on the cover of a page that is loading. */
+.cord,
+.cover::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 34px;
+  width: 7px;
+  background: linear-gradient(90deg, #e0664d, #b5371f 45%, #7c2010);
+  box-shadow: 3px 1px 4px rgb(0 0 0 / 0.55);
+}
+.cover::after {
+  content: '';
+}
+.cord::before {
+  content: '42.195';
+  position: absolute;
+  top: 34%;
+  left: -31px;
+  width: 68px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, #f2dda6, #c39a4e 45%, #8f6a2c);
+  color: #3a2508;
+  font: 13px/30px var(--mono);
+  text-align: center;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.7);
+  box-shadow:
+    1px 3px 6px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 248 220 / 0.8);
+  transform: rotate(-7deg);
+}
+
+/* scripts/lid.ts matches this query too. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .shut {
+    --half: min(580px, 50vw - 60px); /* the Lid's width */
+    --pad: 12px;
+    --height: 100%;
+    --shut-x: calc(var(--half) / -2); /* brings the Lid's middle to the book's */
+    --shut-scale: 0.5;
+    --y: min(348px, 50svh - 36px); /* the point it all turns about, down from the book's top */
+    background: none;
+    box-shadow: none;
+  }
+  /* A tilted Page as long as a phone's reaches past the side of the screen. */
+  html:has(.shut) body {
+    overflow-x: clip;
+  }
+  .shut > :is(.board, .lid, .hint) {
+    display: block;
+    position: absolute;
+  }
+
+  /* Each layer moves by itself, as a transform on the book would unfix a phone's tabs. A desktop's ride
+     along, below. */
+  .shut > :is(.board, .spread, .lid) {
+    transform-origin: 50% var(--y);
+    rotate: -9deg;
+    scale: var(--shut-scale);
+    transform: translateX(var(--shut-x));
+  }
+  .shut > .spread {
+    transform-origin: 50% calc(var(--y) - var(--pad));
+    clip-path: inset(-20px -20px -20px 50%);
+  }
+  .board {
+    top: 0;
+    left: 50%;
+    right: 0;
+    height: var(--height);
+    border-radius: 0 10px 10px 0;
+    background: var(--leather);
+    box-shadow:
+      1px 1px 0 #e9e0cb,
+      2px 2px 0 #cfc4a8,
+      3px 3px 0 #eee7d6,
+      4px 4px 0 #cbbf9f,
+      5px 5px 0 #e9e0cb,
+      7px 7px 0 #2a140a,
+      12px 16px 20px rgb(0 0 0 / 0.55),
+      14px 22px 60px rgb(0 0 0 / 0.55);
+  }
+  .shut > .board {
+    transform-origin: 0 var(--y);
+  }
+  .shut > .lid {
+    z-index: 5;
+    top: 0;
+    left: 50%;
+    width: 50%;
+    height: var(--height);
+    transform-origin: 0 var(--y);
+    perspective: 4000px;
+    perspective-origin: 0 var(--y);
+  }
+  /* The shade it casts on the pages under it. */
+  .lid::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0 10px 10px 0;
+    background: linear-gradient(90deg, rgb(30 18 4 / 0.75), rgb(30 18 4 / 0.35));
+  }
+  .flap {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+  }
+  .front,
+  .back {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    background: var(--leather);
+  }
+  .front {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 4px 12px 12px 4px;
+    background:
+      var(--spine),
+      url('../assets/textures/wear.webp') 0 0 / 100% 100%,
+      var(--leather);
+    box-shadow:
+      inset 1px 1px 0 rgb(255 235 200 / 0.35),
+      inset -2px -2px 3px rgb(0 0 0 / 0.45),
+      inset 0 0 26px #2a140a;
+    cursor: pointer;
+  }
+  .front:focus-visible {
+    outline: 5px solid #fff;
+    outline-offset: -9px;
+  }
+  .name {
+    position: absolute;
+    right: 66px;
+    bottom: 32px;
+    font: 800 27px var(--print);
+    letter-spacing: -0.04em;
+    color: #1c0b03;
+    text-shadow: 0 1px 0 rgb(255 220 180 / 0.35);
+  }
+  .back {
+    padding: 12px 0 12px 12px;
+    border-radius: 10px 0 0 10px;
+    transform: rotateY(180deg);
+  }
+  .back > .page {
+    height: 100%;
+  }
+  .hint {
+    top: calc(var(--y) / 2 + 388px);
+    inset-inline: 0;
+    margin: 0;
+    text-align: center;
+    font: 500 28px/1 var(--hand);
+    color: #efe5d0;
+    pointer-events: none;
+  }
+
+  /* The handwriting and the Stamp wait for the book to be open. The name is seen as it opens, so it stays put. */
+  .shut :is(.aside, .stamp) {
+    visibility: hidden;
+    animation: none;
+  }
+  .book:is(.shut, .opened) .hero h1 span {
+    animation: none;
+  }
+
+  .opening > :is(.board, .spread, .lid) {
+    animation:
+      lid-pick-up 1.7s both,
+      lid-slide 1.7s both;
+  }
+  .opening .flap {
+    animation: lid-swing 1.7s both;
+  }
+  .opening .cord {
+    animation: lid-uncord 1.7s both;
+  }
+  .opening > .lid::before {
+    animation: lid-fade 1.7s both;
+  }
+  .opening > .hint {
+    animation: lid-fade 0.2s both;
+  }
+
+  @media (min-width: 761px) {
+    .shut > .tabs {
+      transform-origin: calc(14px - var(--half)) calc(var(--y) - 72px);
+      rotate: -9deg;
+      scale: var(--shut-scale);
+      transform: translateX(var(--shut-x));
+    }
+    .opening > .tabs {
+      animation:
+        lid-pick-up 1.7s both,
+        lid-slide 1.7s both;
+    }
+  }
+  @media (max-width: 760px) {
+    /* One Page wide and no taller than the screen above the tabs, however long the Page is. */
+    .shut {
+      --pad: 6px;
+      --height: calc(100svh - 76px - env(safe-area-inset-bottom));
+      --shut-x: 0px;
+      --shut-scale: 0.58;
+      --y: calc(var(--height) / 2);
+    }
+    html:has(.shut) {
+      overflow: hidden;
+    }
+    .shut > .spread {
+      clip-path: inset(0 0 calc(100% - var(--height) + 12px) 0 round 6px);
+    }
+    .shut > :is(.board, .lid) {
+      left: 0;
+      width: 100%;
+      border-radius: 10px;
+      transform-origin: 50% var(--y);
+      perspective-origin: 50%;
+    }
+    .back::after {
+      content: '';
+      position: absolute;
+      inset: 8px 0 8px 8px;
+      background: var(--grain), #e9e0cb;
+    }
+    .back > .page {
+      display: none;
+    }
+    /* Gone by the time it lies beside the book, where a strip of it would show. */
+    .opening .back {
+      animation: lid-fade 0.3s 1.3s both;
+    }
+    .hint {
+      top: calc(var(--height) * 0.84);
+    }
+  }
+}
+
+@keyframes lid-pick-up {
+  0% {
+    rotate: -9deg;
+    scale: var(--shut-scale);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.4, 1);
+  }
+  /* Held back a little mid-swing, so the near edge stays inside the window. */
+  50% {
+    rotate: 0deg;
+    scale: 0.92;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes lid-slide {
+  0%,
+  30% {
+    transform: translateX(var(--shut-x));
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes lid-swing {
+  0%,
+  30% {
+    transform: rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.3, 1);
+  }
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes lid-uncord {
+  20% {
+    transform: none;
+    opacity: 1;
+  }
+  35%,
+  100% {
+    transform: translateX(26px);
+    opacity: 0;
+  }
+}
+@keyframes lid-fade {
+  to {
+    opacity: 0;
+  }
+}
