@@ -53,6 +53,7 @@ test('every page has its text, links and metadata without JS', async ({ page, re
 
 test('Home names the site and the person', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('head meta[name="google-site-verification"]')).toHaveCount(1);
   const data = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent())!,
   );
