@@ -41,7 +41,8 @@
 }
 .slip dl div {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  column-gap: 12px;
   align-items: baseline;
   padding: 6px 0;
   border-bottom: 1px solid #b5ad9b;
@@ -55,6 +56,8 @@
   color: #5e5a50;
 }
 .slip dd {
+  /* Drops under its label when the two don't fit side by side, as on a 320px screen. */
+  flex: 1 1 6em;
   margin: 0;
   font: 500 24px/1.2 var(--hand);
   color: var(--pencil);
