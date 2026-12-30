@@ -4,12 +4,13 @@ on:
     branches: [claude/project-thread-qscpdo]
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, claude/project-thread-d9fiba]
+        os: [ubuntu-latest, macos-latest]
+        ref: [claude/project-thread-d9fiba]
     steps:
       - uses: actions/checkout@v7
       - run: cp .turnprobe.cjs /tmp/probe.cjs
@@ -27,4 +28,4 @@ jobs:
           cp /tmp/probe.cjs .turnprobe.cjs
           npm run preview -- --ignore-lock --port 4399 > /dev/null 2>&1 &
           sleep 10
-          xvfb-run -a node .turnprobe.cjs
+          if command -v xvfb-run >/dev/null; then xvfb-run -a node .turnprobe.cjs; else node .turnprobe.cjs; fi
