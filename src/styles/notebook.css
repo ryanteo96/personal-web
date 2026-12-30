@@ -157,7 +157,14 @@ h1 {
   .window {
     position: absolute;
     inset: 0;
-    overflow: clip;
+    overflow: hidden; /* not clip, which the browser could not scroll to a found word */
+  }
+  .reach {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1px;
+    visibility: hidden;
   }
   .flow {
     display: block;
@@ -402,5 +409,61 @@ h1 {
   }
   .tabs a[aria-current='page'] {
     box-shadow: inset 0 -3px var(--red);
+  }
+}
+
+/* On paper the whole section prints, as long as it is. */
+@media print {
+  /* Or a wipe caught half way prints half a name. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+  .leaf {
+    margin-top: 32px;
+  }
+  .tabs,
+  .folio,
+  .consent,
+  .lid,
+  .board,
+  .hint,
+  .paper,
+  .reach,
+  .book::before,
+  .book::after,
+  .spread::before,
+  .spread::after {
+    display: none !important;
+  }
+  .book,
+  .spread,
+  .window,
+  .flow {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    column-count: auto !important;
+    box-shadow: none !important;
+  }
+  /* A Lid still shut would print the pages as it holds them. */
+  .spread {
+    rotate: none !important;
+    scale: none !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  body,
+  .book,
+  .spread {
+    background: none !important;
+  }
+  .book {
+    width: auto;
+    margin: 0;
+    padding: 0;
   }
 }

@@ -87,6 +87,39 @@ test('whatever takes focus is turned to', async ({ page }) => {
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
+// Stands in for a heading link, a phrase link and find in page, which scroll the same way. Find in page
+// itself cannot be asked for from here.
+test('a heading link and a scroll to a found word both turn to the page', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await page.goto('/experience/');
+  const oldest = page.locator('.hold .timeline li').last();
+  await oldest.evaluate((el) => (el.id = 'oldest'));
+  await page.evaluate(() => (location.hash = 'oldest'));
+  await expect(oldest).toBeInViewport();
+  const scrollTo = (selector: string) =>
+    page
+      .locator(`.hold > .book > .spread ${selector}`)
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  await scrollTo('h1');
+  await expect.poll(() => view(page)).toBe(0);
+  await scrollTo('.field');
+  await expect.poll(() => view(page)).toBeGreaterThan(0);
+  await expect(page.locator('.hold .field')).toBeInViewport();
+});
+
+test('printing lays a section out at its full length', async ({ page }) => {
+  await page.goto('/experience/');
+  await page.emulateMedia({ media: 'print' });
+  const [shown, long] = await page
+    .locator('.hold .window')
+    .evaluate((el) => [el.clientHeight, el.scrollHeight]);
+  expect(long).toBeLessThanOrEqual(shown + 1);
+  for (const item of await page.locator('.hold .timeline li').all())
+    await expect(item).toBeVisible();
+  await expect(page.locator('.folio')).toBeHidden();
+});
+
 test.describe('with every section filled', () => {
   test.use({ baseURL: filled });
 

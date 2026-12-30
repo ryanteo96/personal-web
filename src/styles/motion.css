@@ -32,8 +32,8 @@
   }
 }
 
-/* scripts/motion.ts matches this query too. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+/* scripts/motion.ts matches this query too. Screen only, or paper would miss what is not yet inked. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .aside {
     animation: aside-wipe 1.2s steps(22) backwards;
   }
