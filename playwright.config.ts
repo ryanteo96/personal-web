@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // PORT moves both servers, for when something else holds these.
 const port = Number(process.env.PORT ?? 4321);
 const site = `http://localhost:${port}`;
-/** Every Life section filled from test data and the CV links on, built to a folder that is never deployed. */
+/** Every Life section filled from test data, the CV links on and a made-up Analytics ID, built to a folder that is never deployed. */
 export const filled = `http://localhost:${port + 1}`;
 // Without --ignore-lock, Astro moves preview to the background when a coding agent runs it.
 const preview = 'npm run preview -- --ignore-lock';
@@ -26,7 +26,7 @@ export default defineConfig({
       command: `npx astro build --outDir dist-filled && ${preview} --port ${port + 1} --outDir dist-filled`,
       url: filled,
       // Any existing file turns the CV links on; see src/cv.ts.
-      env: { LIFE_CONTENT: 'tests/fixtures/life', CV_FILE: 'package.json' },
+      env: { LIFE_CONTENT: 'tests/fixtures/life', CV_FILE: 'package.json', PUBLIC_GA_MEASUREMENT_ID: 'G-TEST000000' },
     },
   ],
   projects: [
