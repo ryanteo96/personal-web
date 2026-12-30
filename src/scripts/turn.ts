@@ -12,6 +12,7 @@ type Turn = {
   sheets?: Sheets;
   at?: Point; // where a hand let go of the sheet
   tween?: ReturnType<typeof settle>;
+  signal?: AbortSignal; // the navigation's, to tell its swap from an abandoned one's
 };
 
 let current: Turn | undefined;
@@ -110,12 +111,15 @@ document.addEventListener('pointerdown', (down) => {
     // Half the spread's width of travel puts the corner on the spine, on desktop and (with `gain`) phones.
     const past = reducedMotion() ? 30 : spread.offsetWidth / 2;
     if (!dragging || travel > past) {
-      if (turn.sheets) {
-        // The router takes the sheet over from here.
-        turn.stage = 'turning';
-        turn.at = corner();
-        stop.abort();
-      } else end(turn);
+      if (!turn.sheets) {
+        end(turn);
+        navigate(href!);
+        return;
+      }
+      // The router takes the sheet over from here.
+      turn.stage = 'turning';
+      turn.at = corner();
+      stop.abort();
       navigate(href!, { info: { turn } });
     } else fallBack();
   }
@@ -142,6 +146,7 @@ document.addEventListener('pointerdown', (down) => {
 document.addEventListener('astro:before-preparation', (event) => {
   const handed = (event.info as { turn?: Turn } | undefined)?.turn;
   const turn = handed && handed === current ? handed : start('loading');
+  turn.signal = event.signal;
   event.signal.addEventListener('abort', () => end(turn));
   const load = event.loader;
   event.loader = async () => {
@@ -174,15 +179,19 @@ document.addEventListener('astro:before-preparation', (event) => {
   };
 });
 
+let swapping: Turn | undefined;
+
+// The router can still swap in a page whose navigation was abandoned, after the next turn started.
 document.addEventListener('astro:before-swap', (event) => {
-  if (!current?.sheets) return;
+  swapping = current?.signal === event.signal ? current : undefined;
+  if (!swapping?.sheets) return;
   // The curl already showed the change; without this the router's crossfade runs on top of it.
   event.viewTransition.ready?.catch(() => {});
   event.viewTransition.skipTransition();
 });
 
 document.addEventListener('astro:after-swap', () => {
-  if (current) end(current);
+  if (swapping) end(swapping);
   // The tabs persist across pages, so the current one is marked here.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.tabs a')) {
     if (link.pathname === slash(location.pathname)) link.setAttribute('aria-current', 'page');
