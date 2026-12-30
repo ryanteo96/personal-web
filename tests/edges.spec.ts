@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openLid } from './lid';
+import { scrolled, scrollPaper } from './paper';
 
 const curl = (page: Page) => page.locator('.curl');
 
@@ -165,7 +166,7 @@ test.describe('a finger', () => {
     await (
       await drag(page, { x, y: 500 }, 0, -300)
     )();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    expect(await scrolled(page)).toBeGreaterThan(200);
     await expect(page).toHaveURL('/experience/');
   });
 
@@ -230,7 +231,7 @@ test.describe('a finger', () => {
     await (
       await drag(page, { x: 200, y: 500 }, 20, -300)
     )();
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
     await expect(curl(page)).toHaveCount(0);
     await expect(page).toHaveURL('/experience/');
     await open(page, '/contact/');
@@ -249,7 +250,7 @@ test.describe('a finger', () => {
     await open(page, '/life/');
     await page.locator('.tabs a[href="/experience/"]').click();
     await landed(page, '/experience/');
-    await page.evaluate(() => scrollTo(0, 400));
+    await scrollPaper(page, 400);
     // The address changes before the page does, so wait for the live page's own h1.
     const h1 = page.locator('.hold > .book > .spread > .page h1');
     await page.goBack();
@@ -278,7 +279,7 @@ test.describe('a finger', () => {
   ])
     test(`from part way down ${from}, ${to} is drawn where it lands`, async ({ page }) => {
       await open(page, from);
-      await page.evaluate(() => scrollTo(0, 350));
+      await scrollPaper(page, 350);
       await page.evaluate(() => {
         const look = () => {
           const h1 = document.querySelector('.curl-scene h1');

@@ -13,19 +13,28 @@ function div(className: string, ...children: Node[]) {
   return element;
 }
 
+// What scrolls: the spread on a phone, each Page on a desktop.
+export const papers = (root: ParentNode) => [
+  ...root.querySelectorAll<HTMLElement>('.spread, .spread > .page'),
+];
+
 // The turning sheet folds along the perpendicular bisector of its grabbed corner C and where that
 // corner is now (P). The part past the crease is mirrored across it; two mirrors (spine, then crease)
 // make a plain rotation, so the sheet's back is drawn unmirrored with one CSS matrix.
 // On a phone, turning back is the same sheet coming down again: a forward turn played in reverse.
-// `landing` is where the arriving page will be scrolled to.
-export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, landing = 0) {
+// `landing` is where the arriving page's paper will be scrolled to, in the order of `papers`.
+export function buildCurl(
+  spread: HTMLElement,
+  next: Element,
+  forward: boolean,
+  landing: number[] = [],
+) {
   // A phone shows one Page per route: the whole spread is the sheet, and the spine is its left edge.
   const phone = matchMedia('(max-width: 760px)').matches;
   const leaf = spread.querySelector<HTMLElement>('.leaf')!;
   const box = spread.getBoundingClientRect();
   const W = phone ? spread.offsetWidth : leaf.offsetWidth;
-  let H = spread.offsetHeight;
-  let top = 0;
+  const H = spread.offsetHeight;
   // Whether the sheet lies to the right of the spine before it lifts.
   const onRight = phone || forward;
   const s = onRight ? 1 : -1;
@@ -37,9 +46,12 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   overlay.setAttribute('aria-hidden', 'true');
   // As big as the document, so it cuts nothing in sight and the sheets don't add to what can be scrolled.
   const root = document.documentElement;
+  // On the book, as a phone's spread scrolls and would cut the sheet off.
+  const book = spread.parentElement!;
+  const around = book.getBoundingClientRect();
   Object.assign(overlay.style, {
-    left: `${-box.left}px`,
-    top: `${-box.top - scrollY}px`,
+    left: `${-around.left - book.clientLeft}px`,
+    top: `${-around.top - book.clientTop - scrollY}px`,
     width: `${root.clientWidth}px`,
     height: `${root.scrollHeight}px`,
   });
@@ -50,7 +62,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     top: `${box.top + scrollY}px`,
   });
   overlay.append(stage);
-  spread.append(overlay);
+  book.append(overlay);
 
   const face = (from: Element, side: 'verso' | 'leaf') =>
     document.importNode(phone ? from : from.querySelector(`.${side}`)!, true) as HTMLElement;
@@ -70,55 +82,32 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   const turning = forward ? 'leaf' : 'verso';
   const other = forward ? 'verso' : 'leaf';
 
-  // On a phone the arriving page can be another length, or land at another scroll position. So
-  // everything on its screen is drawn exactly where it will land, and uncovered as the sheet passes.
+  // On a phone the arriving page is another route. So its whole screen is drawn exactly where it will
+  // land, and uncovered as the sheet passes.
   const view = { x: W - box.left, y: -box.top, w: root.clientWidth };
   let scene: HTMLElement | undefined;
-  let sceneTop = 0;
   if (phone) {
     const body = next.closest('body')!;
-    const book = document.importNode(body.querySelector('.book')!, true);
-    book.querySelector('.tabs')?.remove();
-    scene = div('curl-scene curl-fresh', book);
-    Object.assign(scene.style, { left: `${view.x}px`, width: `${view.w}px` });
-    stage.append(scene);
-    const scroll = Math.min(landing, Math.max(0, scene.offsetHeight - innerHeight));
-    sceneTop = view.y - scroll;
-    Object.assign(scene.style, { top: `${sceneTop}px`, height: `${scroll + innerHeight}px` });
-    if (!forward) {
-      // The sheet coming down is the arriving page, so it takes that page's place and length.
-      const arriving = book.querySelector<HTMLElement>('.spread')!;
-      top = arriving.getBoundingClientRect().top - box.top;
-      H = arriving.offsetHeight;
-    }
-  }
-  const bottom = top + H;
-  // Under the sheet's lower edge there is no paper to uncover anything, so a page that ends elsewhere fades in.
-  const screenEnd = view.y + innerHeight;
-  let below: HTMLElement | undefined;
-  if (scene && bottom < screenEnd) {
-    const rest = scene.cloneNode(true) as HTMLElement;
-    Object.assign(rest.style, { left: '0', top: `${sceneTop - bottom}px` });
-    below = div('curl-below', rest);
-    Object.assign(below.style, {
+    const copy = document.importNode(body.querySelector('.book')!, true);
+    copy.querySelector('.tabs')?.remove();
+    scene = div('curl-scene curl-fresh', copy);
+    Object.assign(scene.style, {
       left: `${view.x}px`,
-      top: `${bottom}px`,
+      top: `${view.y}px`,
       width: `${view.w}px`,
-      height: `${screenEnd - bottom}px`,
+      height: `${innerHeight}px`,
     });
-    stage.append(below);
-    scene.style.height = `${bottom - sceneTop}px`;
+    stage.append(scene);
   }
 
   // The corner starts at the bottom of what's on screen, so a long page still shows the curl.
   const seen = innerHeight - box.top - (phone ? 80 : 24);
-  const C: Point = [W + s * W, seen > top ? Math.min(bottom, seen) : bottom];
+  const C: Point = [W + s * W, seen > 0 ? Math.min(H, seen) : H];
 
   const under = phone ? undefined : sheet(face(next, turning), x0);
   const front = phone ? undefined : sheet(face(spread, turning), x0);
   // A phone has no facing page, so the back of the sheet shows its own print faintly through.
   const back = sheet(face(phone && forward ? spread : next, other), 0);
-  back.querySelector('.curl')?.remove(); // cloned along with the spread it is drawn on
   back.classList.add('curl-back');
   // Faces of the arriving page, whose handwriting and Stamps wait for it to land.
   under?.classList.add('curl-fresh');
@@ -131,7 +120,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   const shadow = div('curl-shadow', shade);
   Object.assign(shadow.style, {
     left: `${x0}px`,
-    top: `${top}px`,
+    top: '0',
     width: `${W}px`,
     height: `${H}px`,
   });
@@ -166,6 +155,15 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   }
   lifted.outer.classList.add('curl-lift');
   stage.append(lifted.outer);
+
+  // A copy starts at the top of its paper, so each is scrolled to where what it copies is.
+  const current = papers(document).map(({ scrollTop }) => scrollTop);
+  // In the order of `papers`: the spread, the left Page, the right one.
+  const nth = (side: string) => (phone ? 0 : side === 'verso' ? 1 : 2);
+  if (scene) papers(scene).forEach((paper, i) => (paper.scrollTop = landing[i] ?? 0));
+  if (under) under.scrollTop = landing[nth(turning)] ?? 0;
+  if (front) front.scrollTop = current[nth(turning)];
+  back.scrollTop = (phone && forward ? current : landing)[nth(other)] ?? 0;
 
   const strip = (m: Point, angle: number) =>
     `translate(${m[0]}px,${m[1]}px) rotate(${angle}rad) translateY(-50%)`;
@@ -204,13 +202,13 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
       ...lifted.at(M, angle),
       [
         back,
-        `matrix(${a},${b},${c},${e},${tx + mg * n[0]},${ty + mg * n[1]}) translateY(${top}px)`,
+        `matrix(${a},${b},${c},${e},${tx + mg * n[0]},${ty + mg * n[1]})`,
         // On a phone the sheet ends its turn past the screen's edge, so what is left of it in the margin fades.
         lies ? 0 : phone ? 1 - progress ** 12 : 1,
       ],
       [wash, '', 1 - progress ** 6],
-      [gloss, strip([k - M[0], M[1] - top], Math.PI - angle), strips],
-      [shade, strip([M[0] - x0, M[1] - top], angle), strips],
+      [gloss, strip([k - M[0], M[1]], Math.PI - angle), strips],
+      [shade, strip([M[0] - x0, M[1]], angle), strips],
     ];
     if (flat) frames.push(...flat.at(M, angle));
     // The crease crosses the margins too as the sheet lands or lifts.
@@ -218,13 +216,12 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
       frames.push(
         ...uncovered.at([M[0] + box.left * ((1 - progress) ** 6 - progress ** 6), M[1]], angle),
       );
-    if (below) frames.push([below, '', forward ? progress : 1 - progress]);
     return { frames, angle };
   }
 
   // The sheet stays bound: the corner may not get farther from either end of the spine than it started.
   function bound(P: Point): Point {
-    for (const y of [top, bottom]) {
+    for (const y of [0, H]) {
       const max = Math.hypot(C[0] - W, C[1] - y);
       const r = Math.hypot(P[0] - W, P[1] - y);
       if (r > max) P = [W + ((P[0] - W) / r) * max, y + ((P[1] - y) / r) * max];

@@ -2,7 +2,7 @@
 // the old page is still live and the new one is parsed, so the swap only replaces its last frame.
 import { navigate } from 'astro:transitions/client';
 import { pages } from '../site';
-import { buildCurl, curl, settle, type Point, type Sheets } from './curl';
+import { buildCurl, curl, papers, settle, type Point, type Sheets } from './curl';
 import { markPlayed, slash } from './motion';
 
 type Turn = {
@@ -43,8 +43,9 @@ function markTab(path: string) {
 
 const order = (path: string) => pages.findIndex(({ href }) => href === slash(path));
 
-// Where each history entry was scrolled to when it was left. The router's own record is private.
-const left = new Map<number, number>();
+// Where each history entry's paper was scrolled to when it was left. The router only knows the window.
+const left = new Map<number, number[]>();
+let landing: number[] | undefined; // for the page now arriving
 let entry: number = history.state?.index ?? 0;
 
 let swipedBack = false;
@@ -261,11 +262,16 @@ document.addEventListener(
     start.preventDefault();
     // shortcut: this scrolling has no glide, fine for a strip this thin; widen SIDE only with one.
     let { clientY } = touch;
+    // The side of a phone's screen is desk, beside the paper.
+    const paper =
+      [target.closest('.page'), document.querySelector('.hold > .book > .spread')].find(
+        (element) => element && element.scrollHeight > element.clientHeight,
+      ) ?? window;
     const over = new AbortController();
     const options = { signal: over.signal };
     const scroll = ({ touches: [{ clientY: y }] }: TouchEvent) => {
       if (current) return; // still a swipe
-      scrollBy(0, clientY - y);
+      paper.scrollBy(0, clientY - y);
       clientY = y;
     };
     addEventListener('touchmove', scroll, options);
@@ -279,7 +285,12 @@ document.addEventListener('astro:before-preparation', (event) => {
   const handed = (event.info as { turn?: Turn } | undefined)?.turn;
   const turn = handed && handed === current ? handed : start('loading');
   turn.signal = event.signal;
-  left.set(entry, scrollY);
+  left.set(
+    entry,
+    papers(document).map(({ scrollTop }) => scrollTop),
+  );
+  // Going back or forward lands where that page was left.
+  landing = event.navigationType === 'traverse' ? left.get(history.state?.index) : undefined;
   // At once, so a tap on a tab answers while its page loads and turns.
   markTab(event.to.pathname);
   event.signal.addEventListener('abort', () => end(turn));
@@ -306,9 +317,6 @@ document.addEventListener('astro:before-preparation', (event) => {
     if (a < 0 || b < 0) return;
     const forward = b > a;
 
-    // Going back or forward lands where that page was left.
-    const { index, scrollY: saved = 0 } = history.state ?? {};
-    const landing = navigationType === 'traverse' ? (left.get(index) ?? saved) : 0;
     await new Promise<void>((resolve) => {
       signal.addEventListener('abort', () => resolve());
       if (turn.landed) return void turn.landed.then(resolve);
@@ -332,6 +340,7 @@ document.addEventListener('astro:before-swap', (event) => {
 
 document.addEventListener('astro:after-swap', () => {
   if (swapping) end(swapping);
+  papers(document).forEach((paper, i) => (paper.scrollTop = landing?.[i] ?? 0));
   markTab(location.pathname);
   entry = history.state?.index ?? 0;
 });

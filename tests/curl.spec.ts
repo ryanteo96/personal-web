@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openLid } from './lid';
+import { scrolled, scrollPaper } from './paper';
 
 const tab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name });
@@ -61,15 +62,17 @@ test('a turn never widens the page, so phones do not zoom out mid-turn', async (
 test('back curls the page back and restores the scroll position', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 150 });
   await open(page);
-  await page.evaluate(() => scrollTo(0, 100));
+  await scrollPaper(page, 100);
+  const left = await scrolled(page);
+  expect(left).toBeGreaterThan(20);
   // A dispatched click, because a real one would scroll the tab into view first.
   await tab(page, 'Contact').dispatchEvent('click');
   await arrived(page, '/contact/');
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await scrolled(page)).toBe(0);
   await page.goBack();
   await expect(curl(page)).toHaveCount(1);
   await arrived(page, '/');
-  expect(await page.evaluate(() => scrollY)).toBe(100);
+  expect(await scrolled(page)).toBe(left);
   expect(await sameDocument(page)).toBe(true);
 });
 

@@ -28,7 +28,8 @@ test('nothing around the spread clips a turning page, and nothing scrolls sidewa
   await page.goto('/');
   const clipping = await page.locator('.spread').evaluate((spread) => {
     const clipped: string[] = [];
-    for (let el: Element | null = spread; el; el = el.parentElement) {
+    // The turning sheet is drawn on the book; the paper inside it scrolls.
+    for (let el: Element | null = spread.parentElement; el; el = el.parentElement) {
       const { overflowY, clipPath } = getComputedStyle(el);
       if (overflowY !== 'visible' || clipPath !== 'none') clipped.push(el.tagName);
     }
@@ -40,4 +41,22 @@ test('nothing around the spread clips a turning page, and nothing scrolls sidewa
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
   ).toBe(0);
+});
+
+test('the notebook is one size on every page, and the window has nothing to scroll', async ({
+  page,
+}) => {
+  const sizes = new Set<string>();
+  for (const path of ['/', '/experience/', '/life/', '/contact/']) {
+    await page.goto(path);
+    sizes.add(
+      await page
+        .locator('.book')
+        .evaluate(
+          (book: HTMLElement) =>
+            `${book.offsetHeight} ${document.documentElement.scrollHeight - innerHeight}`,
+        ),
+    );
+  }
+  expect([...sizes]).toEqual([expect.stringMatching(/ 0$/)]);
 });

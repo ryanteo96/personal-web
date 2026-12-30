@@ -66,6 +66,7 @@ h1 {
 
 /* Sideways is for turning the page. Without this the browser takes the swipe over part way. */
 .hold {
+  display: flow-root; /* or the book's margin moves the body down and the window scrolls by it */
   touch-action: pan-y pinch-zoom;
 }
 
@@ -73,7 +74,9 @@ h1 {
 .book {
   position: relative;
   max-width: 1160px;
-  margin: 36px auto 0;
+  margin: 36px auto;
+  /* One size on every page, so turning never stretches it. A long page scrolls inside the paper. */
+  height: max(480px, 100svh - 72px);
   padding: 12px;
   border-radius: 10px;
   background: var(--leather);
@@ -89,7 +92,8 @@ h1 {
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 672px;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
   box-shadow:
     2px 1px 0 #ddd4bf,
     3px 2px 0 #f1ebdc,
@@ -102,6 +106,7 @@ h1 {
 
 .page {
   padding: 48px;
+  overflow-y: auto;
   background-color: var(--paper);
 }
 .verso {
@@ -135,6 +140,7 @@ h1 {
     0 0,
     0 0,
     0 6px;
+  background-attachment: local, scroll, local;
 }
 .ruled {
   background-image: var(--grain), var(--sheen), linear-gradient(transparent 31px, #bfcbe2 31px);
@@ -142,6 +148,7 @@ h1 {
     192px,
     100% 100%,
     100% 32px;
+  background-attachment: local, scroll, local;
 }
 
 /* Die-cut index tabs, tucked under the page edge; the current one is paper. */
@@ -205,15 +212,17 @@ h1 {
   }
   .book {
     width: auto;
+    height: max(360px, 100svh - 76px - env(safe-area-inset-bottom));
     margin: 10px 10px 0;
     padding: 6px;
   }
   .spread {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-    min-height: calc(100svh - 150px);
+    overflow-y: auto;
   }
   .page {
+    overflow: visible;
     padding: 24px 22px;
   }
   .verso {
