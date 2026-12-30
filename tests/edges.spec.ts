@@ -120,6 +120,60 @@ test.describe('a finger', () => {
       expect(await newEntries(page)).toBe(1);
     });
 
+  test('a swipe back folds the paper under the finger, like a swipe forward', async ({ page }) => {
+    for (const dx of [-100, 100]) {
+      await open(page);
+      const { x, width } = (await page.locator('.spread').boundingBox())!;
+      await drag(page, middle, dx);
+      // The arriving page is uncovered from the side the finger came from, as far as it has moved.
+      const shown = () =>
+        page
+          .locator('.curl-scene')
+          .first()
+          .evaluate((scene) => {
+            const points = (scene as HTMLElement).style.clipPath.matchAll(/([-\d.]+)px [-\d.]+px/g);
+            return [...points].map((point) => Number(point[1]));
+          });
+      const xs = await shown();
+      if (dx < 0) expect(Math.min(...xs)).toBeCloseTo(x + width + dx, -1);
+      else expect(Math.max(...xs)).toBeCloseTo(x + dx, -1);
+      await expect(page.locator('.curl-bleed')).toBeVisible();
+    }
+  });
+
+  for (const [side, path] of [
+    ['right', '/life/'],
+    ['left', '/'],
+  ] as const)
+    test(`a swipe from the ${side} side of the screen is not left to the browser`, async ({
+      page,
+    }) => {
+      await open(page);
+      const { width } = page.viewportSize()!;
+      const refused = page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            addEventListener('touchstart', (event) => resolve(event.defaultPrevented)),
+          ),
+      );
+      const x = side === 'right' ? width - 4 : 4;
+      const release = await drag(page, { x, y: 300 }, side === 'right' ? -200 : 200, 20);
+      expect(await refused).toBe(true);
+      await expect(curl(page)).toHaveCount(1);
+      await release();
+      await landed(page, path);
+    });
+
+  test('the side of the screen still scrolls', async ({ page }) => {
+    await open(page);
+    const x = page.viewportSize()!.width - 4;
+    await (
+      await drag(page, { x, y: 500 }, 0, -300)
+    )();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    await expect(page).toHaveURL('/experience/');
+  });
+
   test('a short flick turns the page', async ({ page }) => {
     await open(page);
     const cdp = await page.context().newCDPSession(page);

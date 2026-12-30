@@ -32,6 +32,7 @@ function div(className: string, ...children: Node[]) {
 // The turning sheet folds along the perpendicular bisector of its grabbed corner C and where that
 // corner is now (P). The part past the crease is mirrored across it; two mirrors (spine, then crease)
 // make a plain rotation, so the sheet's back is drawn unmirrored with one CSS matrix.
+// On a phone, turning back is the same sheet coming down again: a forward turn played in reverse.
 // `landing` is where the arriving page will be scrolled to.
 export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, landing = 0) {
   // A phone shows one Page per route: the whole spread is the sheet, and the spine is its left edge.
@@ -41,9 +42,11 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
   const W = phone ? spread.offsetWidth : leaf.offsetWidth;
   let H = spread.offsetHeight;
   let top = 0;
-  const s = forward ? 1 : -1;
-  const x0 = forward ? W : 0;
-  const k = forward ? 2 * W : W;
+  // Whether the sheet lies to the right of the spine before it lifts.
+  const onRight = phone || forward;
+  const s = onRight ? 1 : -1;
+  const x0 = onRight ? W : 0;
+  const k = onRight ? 2 * W : W;
 
   const overlay = div('curl');
   overlay.inert = true;
@@ -93,7 +96,7 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     sceneTop = view.y - scroll;
     Object.assign(scene.style, { top: `${sceneTop}px`, height: `${scroll + innerHeight}px` });
     if (!forward) {
-      // The sheet coming in is the arriving page, so it takes that page's place and length.
+      // The sheet coming down is the arriving page, so it takes that page's place and length.
       const arriving = book.querySelector<HTMLElement>('.spread')!;
       top = arriving.getBoundingClientRect().top - box.top;
       H = arriving.offsetHeight;
@@ -115,21 +118,18 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
 
   const under = phone ? undefined : sheet(face(next, turning), x0);
   const front = phone ? undefined : sheet(face(spread, turning), x0);
-  // A phone has no facing page, so the back of a forward turn shows its own print faintly through.
+  // A phone has no facing page, so the back of the sheet shows its own print faintly through.
   const back = sheet(face(phone && forward ? spread : next, other), 0);
   back.querySelector('.curl')?.remove(); // cloned along with the spread it is drawn on
   back.classList.add('curl-back');
-  if (phone && forward) back.classList.add('curl-bleed');
   // Faces of the arriving page, whose handwriting and Stamps wait for it to land.
   under?.classList.add('curl-fresh');
-  if (!(phone && forward)) back.classList.add('curl-fresh');
+  back.classList.add(phone ? 'curl-bleed' : 'curl-fresh');
   const gloss = div('curl-strip curl-gloss');
   gloss.style.width = `${W}px`;
   back.append(gloss);
   const shade = div('curl-strip curl-shade');
   const shadow = div('curl-fill curl-shadow', shade);
-  // Turning back on a phone, the crease is off screen.
-  if (phone && !forward) shadow.style.visibility = 'hidden';
   if (under) overlay.append(under);
   overlay.append(shadow);
   if (front) overlay.append(front);
@@ -145,10 +145,12 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     const dy = C[1] - P[1];
     const d = Math.hypot(dx, dy);
     shadow.hidden = back.hidden = d < 0.5;
-    if (scene) scene.hidden = d < 0.5;
-    if (below) below.hidden = d < 0.5;
     if (d < 0.5) {
       if (front) front.style.clipPath = 'none';
+      // The sheet lies flat: nothing of the arriving Page shows yet or, turning back, all of it.
+      if (scene) scene.hidden = forward;
+      if (scene) scene.style.clipPath = 'none';
+      if (below) below.style.opacity = forward ? '0' : '1';
       return;
     }
     const n: Point = [dx / d, dy / d];
@@ -183,23 +185,20 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     back.style.setProperty('--wash', `${1 - progress ** 6}`);
 
     if (!scene) return;
-    if (below) below.style.opacity = `${progress}`;
-    // The margin beside the paper goes last, as the sheet lands.
-    const margin = s * box.left * progress ** 6;
-    if (forward) back.style.opacity = `${1 - progress ** 12}`;
-    // Forward, the arriving Page and its desk show past the crease. Back, they show behind the sheet's outer
-    // edge, which is the reflected vertical through P.
-    const edge: Point = [-e, c];
-    const m: Point = forward ? M : [P[0] + (g * dx) / 2, P[1] + (g * dy) / 2];
+    if (below) below.style.opacity = `${forward ? progress : 1 - progress}`;
+    // The sheet ends its turn past the screen's edge, so what is left of it in the margin fades.
+    back.style.opacity = `${1 - progress ** 12}`;
+    // The crease crosses the margins too as the sheet lands or lifts.
+    const m: Point = [M[0] + box.left * ((1 - progress) ** 6 - progress ** 6), M[1]];
+    // The arriving Page and its desk show past the crease or, turning back, up to it.
     const shown = halfPlane(
       corners(view.x, view.y, view.w, Math.min(bottom, screenEnd) - view.y),
-      [m[0] - margin, m[1]],
-      forward ? n : edge,
-      1,
+      m,
+      n,
+      forward ? 1 : -1,
     );
-    // Barely lifted, that edge lies nearly flat and has nothing behind it yet.
-    scene.hidden = !shown.length || (!forward && edge[0] > -0.5);
-    if (scene.hidden) return;
+    scene.hidden = !shown.length;
+    if (!shown.length) return;
     scene.style.clipPath = polygon(shown.map(([x, y]) => [x - view.x, y - sceneTop]));
   }
 
@@ -213,17 +212,20 @@ export function buildCurl(spread: HTMLElement, next: Element, forward: boolean, 
     return P;
   }
 
-  // `theta` goes from 0 (flat) to π (turned): the corner swings over the spine.
   const move = (P: Point) => update(bound(P));
-  const swing = (theta: number) =>
-    move([W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)]);
-  swing(0);
+  // Where the corner is `t` of the way through the turn, from 0 to 1: it swings over the spine.
+  const along = (t: number): Point => {
+    const theta = Math.PI * (phone && !forward ? 1 - t : t);
+    return [W + s * W * Math.cos(theta), C[1] - 0.08 * W * Math.sin(theta)];
+  };
+  const from = along(0);
+  move(from);
   document.documentElement.classList.add('turning');
   const remove = () => {
     overlay.remove();
     document.documentElement.classList.remove('turning');
   };
-  return { C, W, s, move, swing, remove };
+  return { from, to: along(1), along, move, remove };
 }
 
 export type Sheets = ReturnType<typeof buildCurl>;
@@ -244,10 +246,10 @@ export function settle(sheets: Sheets, [x, y]: Point, to: Point, onComplete: () 
 
 // The whole turn, for one not dragged.
 export function curl(sheets: Sheets, onComplete: () => void) {
-  const state = { theta: 0 };
-  const onUpdate = () => sheets.swing(state.theta);
+  const state = { t: 0 };
+  const onUpdate = () => sheets.move(sheets.along(state.t));
   return gsap.to(state, {
-    theta: Math.PI,
+    t: 1,
     duration: 0.7,
     ease: 'power2.inOut',
     onUpdate,

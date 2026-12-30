@@ -61,6 +61,11 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* Sideways is for turning the page. Without this the browser takes the swipe over part way. */
+.hold {
+  touch-action: pan-y pinch-zoom;
+}
+
 /* Kraft cover edge around the pages. */
 .book {
   position: relative;
@@ -82,8 +87,6 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 672px;
-  /* Sideways is for turning the page. Without this the browser takes the swipe over part way. */
-  touch-action: pan-y pinch-zoom;
   box-shadow:
     2px 1px 0 #ddd4bf,
     3px 2px 0 #f1ebdc,

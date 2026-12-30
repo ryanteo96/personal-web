@@ -92,13 +92,16 @@ document.addEventListener('pointerdown', (down) => {
     return;
   // A zoomed page is for panning.
   if (!getSelection()!.isCollapsed || (visualViewport?.scale ?? 1) > 1.01) return;
-  const spread = target.closest<HTMLElement>('.spread');
+  const touch = down.pointerType === 'touch';
+  // A thumb often starts on the desk beside the paper.
+  const spread = touch
+    ? target.closest('.hold')?.querySelector<HTMLElement>('.spread')
+    : target.closest<HTMLElement>('.spread');
   const at = order(location.pathname);
   if (!spread || at < 0) return;
 
   const box = spread.getBoundingClientRect();
   const phone = matchMedia('(max-width: 760px)').matches;
-  const touch = down.pointerType === 'touch';
   const zone = phone ? 56 : 90;
   // Only bare paper, so links and text near the edges keep working.
   const bare = target.matches('.page, .spread');
@@ -109,7 +112,8 @@ document.addEventListener('pointerdown', (down) => {
       : down.clientX < box.left + zone
         ? -1
         : 0;
-  if (!(touch ? !target.closest('input, select, textarea') : pages[at + edge] && edge)) return;
+  if (!(touch ? !target.closest('.tabs, input, select, textarea') : pages[at + edge] && edge))
+    return;
   if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
   if (touch)
     for (const page of [pages[at - 1], pages[at + 1]]) if (page) read(page.href).catch(() => {});
@@ -125,8 +129,8 @@ document.addEventListener('pointerdown', (down) => {
   const { stop } = turn;
 
   const corner = (): Point => [
-    turn.sheets!.C[0] + gain * (last.clientX - down.clientX),
-    turn.sheets!.C[1] + last.clientY - down.clientY,
+    turn.sheets!.from[0] + gain * (last.clientX - down.clientX),
+    turn.sheets!.from[1] + last.clientY - down.clientY,
   ];
 
   async function grab() {
@@ -190,7 +194,7 @@ document.addEventListener('pointerdown', (down) => {
     turn.stage = 'turning';
     stop.abort();
     turn.landed = new Promise((resolve) => {
-      turn.tween = settle(sheets, corner(), [sheets.W - sheets.s * sheets.W, sheets.C[1]], () => {
+      turn.tween = settle(sheets, corner(), sheets.to, () => {
         turn.stage = 'loading'; // until the router has the page, so a tab still answers
         resolve();
       });
@@ -203,7 +207,7 @@ document.addEventListener('pointerdown', (down) => {
     if (!turn.sheets) return end(turn);
     turn.stage = 'falling';
     stop.abort();
-    turn.tween = settle(turn.sheets, corner(), turn.sheets.C, () => end(turn));
+    turn.tween = settle(turn.sheets, corner(), turn.sheets.from, () => end(turn));
   }
 
   const options = { signal: stop.signal };
@@ -230,6 +234,43 @@ document.addEventListener('pointerdown', (down) => {
     },
   );
 });
+
+// Safari takes a touch this near the side of the screen for its own back or forward gesture, and
+// drops the page mid-swipe. Refusing the touch prevents that, but scrolling too, so scroll by hand.
+const SIDE = 20;
+document.addEventListener(
+  'touchstart',
+  (start) => {
+    const target = start.target as Element;
+    const [touch] = start.touches;
+    const step = touch.clientX < SIDE ? -1 : touch.clientX > innerWidth - SIDE ? 1 : 0;
+    // Where there is no page to turn to, the gesture stays the browser's.
+    if (
+      !step ||
+      !pages[order(location.pathname) + step] ||
+      start.touches.length > 1 ||
+      !start.cancelable ||
+      !target.closest('.hold') ||
+      target.closest('a, button, input, select, textarea') ||
+      (visualViewport?.scale ?? 1) > 1.01
+    )
+      return;
+    start.preventDefault();
+    // shortcut: this scrolling has no glide, fine for a strip this thin; widen SIDE only with one.
+    let { clientY } = touch;
+    const over = new AbortController();
+    const options = { signal: over.signal };
+    const scroll = ({ touches: [{ clientY: y }] }: TouchEvent) => {
+      if (current) return; // still a swipe
+      scrollBy(0, clientY - y);
+      clientY = y;
+    };
+    addEventListener('touchmove', scroll, options);
+    addEventListener('touchend', () => over.abort(), options);
+    addEventListener('touchcancel', () => over.abort(), options);
+  },
+  { passive: false },
+);
 
 document.addEventListener('astro:before-preparation', (event) => {
   const handed = (event.info as { turn?: Turn } | undefined)?.turn;
