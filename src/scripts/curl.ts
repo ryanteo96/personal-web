@@ -1,10 +1,7 @@
-// The page curl. It runs inside the router's loader, while the old page is still live
-// and the new one is parsed, so the swap afterwards only replaces the curl's last frame.
+// Draws the sheets of a Curl and animates them; turn.ts decides when.
 import { gsap } from 'gsap';
-import { navigate } from 'astro:transitions/client';
-import { pages } from '../site';
 
-type Point = [number, number];
+export type Point = [number, number];
 
 // The part of `points` on one side of the line through `m` with normal `n`.
 function halfPlane(points: Point[], m: Point, n: Point, side: 1 | -1) {
@@ -34,7 +31,7 @@ function div(className: string, ...children: Node[]) {
 // The turning sheet folds along the perpendicular bisector of its grabbed corner C and where that
 // corner is now (P). The part past the crease is mirrored across it; two mirrors (spine, then crease)
 // make a plain rotation, so the sheet's back is drawn unmirrored with one CSS matrix.
-function buildCurl(spread: HTMLElement, next: Element, forward: boolean) {
+export function buildCurl(spread: HTMLElement, next: Element, forward: boolean) {
   // A phone shows one Page per route: the whole spread is the sheet, and the spine is its left edge.
   const phone = matchMedia('(max-width: 760px)').matches;
   const leaf = spread.querySelector<HTMLElement>('.leaf')!;
@@ -144,212 +141,19 @@ function buildCurl(spread: HTMLElement, next: Element, forward: boolean) {
   return { C, W, s, move, swing, remove };
 }
 
-type Sheets = ReturnType<typeof buildCurl>;
-type Held = { sheets: Sheets; at: Point };
+export type Sheets = ReturnType<typeof buildCurl>;
 
-// Brings the corner from where a hand let go of it to `to`.
-function settle({ sheets, at: [x, y] }: Held, to: Point, onComplete: () => void) {
+// Brings the corner from where a hand let go of it, `from`, to `to`.
+export function settle(sheets: Sheets, [x, y]: Point, to: Point, onComplete: () => void) {
   const state = { x, y };
   const onUpdate = () => sheets.move([state.x, state.y]);
   return gsap.to(state, { x: to[0], y: to[1], duration: 0.35, ease: 'power2.out', onUpdate, onComplete });
 }
 
-// The whole turn, or the rest of one dragged by hand.
-function curl(sheets: Sheets, signal: AbortSignal, held?: Held) {
-  return new Promise<void>((resolve) => {
-    const state = { theta: 0 };
-    const tween = held
-      ? settle(held, [sheets.W - sheets.s * sheets.W, sheets.C[1]], resolve)
-      : gsap.to(state, {
-          theta: Math.PI,
-          duration: 0.7,
-          ease: 'power2.inOut',
-          onUpdate: () => sheets.swing(state.theta),
-          onComplete: resolve,
-        });
-    signal.addEventListener('abort', () => {
-      tween.kill();
-      sheets.remove();
-      resolve();
-    });
-  });
+// The whole turn, or the rest of one dragged by hand to `at`.
+export function curl(sheets: Sheets, onComplete: () => void, at?: Point) {
+  if (at) return settle(sheets, at, [sheets.W - sheets.s * sheets.W, sheets.C[1]], onComplete);
+  const state = { theta: 0 };
+  const onUpdate = () => sheets.swing(state.theta);
+  return gsap.to(state, { theta: Math.PI, duration: 0.7, ease: 'power2.inOut', onUpdate, onComplete });
 }
-
-const slash = (path: string) => path.replace(/\/?$/, '/');
-const order = (path: string) => pages.findIndex(({ href }) => href === slash(path));
-
-let turning = false;
-let swipedBack = false;
-let focusHeading = false;
-let letGo: (() => void) | undefined; // drops the page held or falling back
-
-addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransition), { capture: true });
-
-// Capture, so this runs before the router's own click handler, which skips prevented clicks.
-document.addEventListener(
-  'click',
-  (event) => {
-    if (turning && (event.target as Element).closest('.tabs a')) event.preventDefault();
-  },
-  { capture: true },
-);
-
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// A tap on an outer edge turns the page; a drag or swipe from there turns it by hand.
-document.addEventListener('pointerdown', (down) => {
-  const target = down.target as Element;
-  // Only bare paper, so links and text near the edges keep working. A zoomed page is for panning.
-  if (!down.isPrimary || down.button || down.ctrlKey || down.metaKey || down.shiftKey || turning || letGo) return;
-  if (!target.matches('.page, .spread') || !getSelection()!.isCollapsed || (visualViewport?.scale ?? 1) > 1.01) return;
-
-  const spread = target.closest<HTMLElement>('.spread')!;
-  const box = spread.getBoundingClientRect();
-  const phone = matchMedia('(max-width: 760px)').matches;
-  const zone = phone ? 56 : 90;
-  const forward = down.clientX > box.right - zone;
-  if (!forward && down.clientX >= box.left + zone) return;
-  const href = pages[order(location.pathname) + (forward ? 1 : -1)]?.href;
-  if (order(location.pathname) < 0 || !href) return;
-  if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
-
-  const toward = forward ? -1 : 1;
-  // A phone's spine is the screen edge, out of a finger's reach, so there the corner moves twice as far.
-  const gain = phone ? 2 : 1;
-  let dragging = false;
-  let horizontal = false;
-  let sheets: Sheets | undefined;
-  let last = down;
-
-  const corner = (): Point => [
-    sheets!.C[0] + gain * (last.clientX - down.clientX),
-    sheets!.C[1] + last.clientY - down.clientY,
-  ];
-  const stop = new AbortController();
-  const drop = () => {
-    stop.abort();
-    sheets?.remove();
-    sheets = letGo = undefined;
-    turning = false;
-  };
-  letGo = drop;
-
-  async function grab() {
-    const html = await fetch(href!).then((response) => response.text());
-    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.spread');
-    if (stop.signal.aborted || !next) return;
-    sheets = buildCurl(spread, next, forward);
-    sheets.move(corner());
-    turning = true;
-  }
-
-  function move(event: PointerEvent) {
-    if (event.pointerId !== down.pointerId) return;
-    last = event;
-    const dx = event.clientX - down.clientX;
-    const dy = event.clientY - down.clientY;
-    horizontal ||= Math.abs(dx) > Math.abs(dy);
-    if (!dragging) {
-      if (Math.hypot(dx, dy) <= 6) return;
-      // Up, down or away from the page: a scroll or a selection, not a turn.
-      if (Math.abs(dy) > Math.abs(dx) || dx * toward < 0) return drop();
-      dragging = true;
-      // A failed fetch leaves no sheet to drag; releasing far enough still navigates.
-      if (!reducedMotion()) grab().catch(() => {});
-    } else if (sheets) sheets.move(corner());
-  }
-
-  function up(event: PointerEvent) {
-    if (event.pointerId !== down.pointerId) return;
-    const travel = (event.clientX - down.clientX) * toward;
-    // Half the spread's width of travel puts the corner on the spine, on desktop and (with `gain`) phones.
-    const past = reducedMotion() ? 30 : spread.offsetWidth / 2;
-    if (!dragging || travel > past) {
-      const curlFrom = sheets && { sheets, at: corner() };
-      // The loader takes the sheet over from here.
-      stop.abort();
-      letGo = undefined;
-      turning = false;
-      navigate(href!, { info: { curlFrom } });
-    } else fallBack();
-  }
-
-  // Let go short of the spine: the page falls back, with no navigation.
-  function fallBack() {
-    if (!sheets) return drop();
-    stop.abort();
-    const tween = settle({ sheets, at: corner() }, sheets.C, drop);
-    letGo = () => {
-      tween.kill();
-      drop();
-    };
-  }
-
-  const options = { signal: stop.signal };
-  addEventListener('pointermove', move, options);
-  addEventListener('pointerup', up, options);
-  addEventListener('pointercancel', (event) => event.pointerId === down.pointerId && fallBack(), options);
-  // Keeps a sideways swipe from scrolling the page or going back in history.
-  addEventListener('touchmove', (event) => horizontal && event.cancelable && event.preventDefault(), {
-    ...options,
-    passive: false,
-  });
-});
-
-document.addEventListener('astro:before-preparation', (event) => {
-  letGo?.();
-  const held = (event.info as { curlFrom?: Held } | undefined)?.curlFrom;
-  if (held) {
-    turning = true; // keeps the tabs ignored while the next page loads
-    event.signal.addEventListener('abort', () => held.sheets.remove());
-  }
-  const load = event.loader;
-  event.loader = async () => {
-    await load();
-    const { from, to, signal, sourceElement, navigationType } = event;
-    focusHeading = sourceElement instanceof HTMLAnchorElement && !sourceElement.closest('.tabs');
-
-    const spread = document.querySelector<HTMLElement>('.spread');
-    const next = event.newDocument.querySelector('.spread');
-    if (!spread || !next || signal.aborted || event.defaultPrevented) return;
-    if (slash(from.pathname) === slash(to.pathname)) return;
-    if (reducedMotion()) return;
-    if (navigationType === 'traverse' && swipedBack) return;
-
-    // Book order decides the way the page turns, so going back is the same turn in reverse.
-    const a = order(from.pathname);
-    const b = order(to.pathname);
-    // Only the tabbed pages share the two-page geometry the curl assumes; the 404 cover is full width.
-    if (a < 0 || b < 0) return;
-    const forward = b > a;
-
-    turning = true;
-    signal.addEventListener('abort', () => (turning = false));
-    await curl(held?.sheets ?? buildCurl(spread, next, forward), signal, held);
-  };
-});
-
-document.addEventListener('astro:before-swap', (event) => {
-  if (!turning) return;
-  // The curl already showed the change; without this the router's crossfade runs on top of it.
-  event.viewTransition.ready?.catch(() => {});
-  event.viewTransition.skipTransition();
-});
-
-document.addEventListener('astro:after-swap', () => {
-  turning = false;
-  // The tabs persist across pages, so the current one is marked here.
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.tabs a')) {
-    if (link.pathname === slash(location.pathname)) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-});
-
-document.addEventListener('astro:page-load', () => {
-  if (!focusHeading) return;
-  focusHeading = false;
-  const heading = document.querySelector<HTMLElement>('h1');
-  if (!heading) return;
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-});

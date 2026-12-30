@@ -144,3 +144,41 @@ test.describe('reduced motion', () => {
 });
 
 // Turning with JS off is covered in shell.spec.ts.
+
+test('a late swap from an abandoned turn does not end the turn that replaced it', async ({ page }) => {
+  await open(page);
+  await tab(page, 'Experience').click();
+  await arrived(page, '/experience/');
+  await page.evaluate(() => {
+    const seen = { to: [] as string[], clicked: false };
+    Object.assign(window, { seen });
+    document.addEventListener('astro:before-preparation', (event) => seen.to.push((event as any).to.pathname));
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+      document.startViewTransition = start;
+      // Back arrives before the swap: hold the swap until the router has started on it.
+      const back = new Promise((resolve) => document.addEventListener('astro:before-preparation', resolve, { once: true }));
+      const transition = start(async () => {
+        await back;
+        await update();
+      });
+      history.back();
+      // The next sheet is Back's: click a link on the page under it.
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('.curl')) return;
+        observer.disconnect();
+        const leaf = document.querySelector('.book > .spread > .leaf')!;
+        leaf.insertAdjacentHTML('beforeend', '<a href="/contact/">Write to me</a>');
+        (leaf.lastElementChild as HTMLAnchorElement).click();
+        seen.clicked = true;
+      });
+      back.then(() => observer.observe(document, { childList: true, subtree: true }));
+      return transition;
+    }) as typeof document.startViewTransition;
+  });
+  await tab(page, 'Life').click();
+  await page.waitForFunction(() => (window as any).seen.clicked);
+  await expect(curl(page)).toHaveCount(0);
+  await expect(page.locator('.book > .spread > .page h1')).toHaveText('Ryan Teo');
+  expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
+});
