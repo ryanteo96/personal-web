@@ -6,8 +6,7 @@
   // Pages are static files. The Astro adapter adds the Worker, which runs for the contact endpoint only.
   "assets": { "directory": "./dist/client" },
   // Contact messages. Tables come from migrations/.
-  // `database_id` is added once the database exists in Cloudflare.
-  "d1_databases": [{ "binding": "DB", "database_name": "personal-web" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "personal-web", "database_id": "63229aa9-f9c1-41d2-abb7-f6c778ce1fdb" }],
   // `wrangler preview`, which builds every other branch, refuses to run without this.
   "previews": {}
 }
