@@ -203,3 +203,17 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
   await expect(page.locator('.hold > .book > .spread > .page h1')).toHaveText('Ryan Teo');
   expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
 });
+
+test('a slow page shows the card cover until it arrives', async ({ page }) => {
+  await page.route('**/experience/', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  // Waits for `load`, so the router is running before the click.
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('link', { name: 'Experience' }).click();
+  const cover = page.locator('.cover');
+  await expect(cover).toHaveText('Loading…');
+  await expect(page).toHaveTitle(/^Experience/);
+  await expect(cover).toBeHidden();
+});
