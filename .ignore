@@ -1,0 +1,3 @@
+# Searches skip these. Both are in git, and neither answers a question about the site.
+package-lock.json
+prototype/
