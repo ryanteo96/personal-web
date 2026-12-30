@@ -10,6 +10,7 @@ export const filled = `http://localhost:${port + 1}`;
 const preview = 'npm run preview -- --ignore-lock';
 export default defineConfig({
   testDir: 'tests',
+  reporter: 'dot', // one mark per test; failures still print in full
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: { baseURL: site },
