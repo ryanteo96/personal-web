@@ -1,0 +1,21 @@
+/* Imported by the layout, not the page: the curl draws the arriving page before its own styles load. */
+.offer { margin: 24px 0 0; line-height: 32px; }
+.elsewhere { margin: 16px 0 0; padding: 0; list-style: none; line-height: 32px; }
+.elsewhere a, .status a { color: var(--pencil); font-weight: 600; }
+
+.postcard { display: grid; gap: 14px; min-width: 0; padding: 22px 20px; background: var(--grain), #fcfaf3; box-shadow: 1px 1px 2px rgb(40 25 5 / 0.28), 4px 7px 14px rgb(40 25 5 / 0.18); }
+.postcard label { display: grid; gap: 4px; min-width: 0; font: 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #5e5a50; }
+/* 16px or more, so iOS doesn't zoom the page on focus. */
+.postcard :is(input, select, textarea) { width: 100%; min-width: 0; padding: 6px 2px; border: 0; border-bottom: 1px solid #857d6b; border-radius: 0; background: transparent; font: 500 17px var(--print); letter-spacing: normal; text-transform: none; color: var(--ink); }
+.postcard textarea { resize: vertical; border: 1px solid #857d6b; padding: 8px; }
+.postcard button { justify-self: start; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 4px; background: var(--ink); color: var(--paper); font: 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.postcard button:disabled { opacity: 0.55; cursor: default; }
+.postcard :is(input, select, textarea, button):focus-visible { outline: 2px solid var(--pencil); outline-offset: 2px; }
+.status { margin: 0; line-height: 1.5; }
+.status:empty { display: none; }
+/* Left of the card: it presses in from 1.9 times its size, which would widen a phone from the right edge. */
+.postcard .stamp { margin: 0 0 0 8px; }
+
+@media (scripting: none) {
+  .postcard { display: none; }
+}

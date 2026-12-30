@@ -1,7 +1,8 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
+      "staticDistDir": "./dist/client",
+      "settings": { "blockedUrlPatterns": ["https://challenges.cloudflare.com/*"] },
       "staticDirFileDiscoveryDepth": 5,
       "numberOfRuns": 3
     },

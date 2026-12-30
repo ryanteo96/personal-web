@@ -5,7 +5,7 @@ import { expect, test, type Request } from '@playwright/test';
 const KB = 1024;
 
 // Every built page is checked, so a new page needs no change here.
-const paths = globSync('**/*.html', { cwd: 'dist' }).map(
+const paths = globSync('**/*.html', { cwd: 'dist/client' }).map(
   (file) => '/' + file.replace(/(^|\/)index\.html$/, '$1'),
 );
 if (!paths.includes('/')) throw new Error('No home page in dist/. Run `npm run build` first.');
@@ -28,6 +28,8 @@ for (const path of paths) {
       if (request.resourceType() === 'font') fonts.push(request.url());
     });
 
+    // Turnstile is outside the budget, and never lets the network go idle.
+    await page.route('https://challenges.cloudflare.com/**', (route) => route.abort());
     await page.goto(path);
     // Scroll to the end so lazy images load too.
     await page.evaluate(async () => {

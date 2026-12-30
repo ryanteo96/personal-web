@@ -1,0 +1,10 @@
+CREATE TABLE messages (
+  id INTEGER PRIMARY KEY,
+  -- UTC, as 'YYYY-MM-DD HH:MM:SS'.
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  about TEXT NOT NULL,
+  message TEXT NOT NULL,
+  emailed INTEGER NOT NULL DEFAULT 0 CHECK (emailed IN (0, 1))
+);

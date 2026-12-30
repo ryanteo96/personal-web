@@ -1,7 +1,34 @@
 ---
+import Stamp from '../components/Stamp.astro';
+import { abouts, limits } from '../contact';
 import Notebook from '../layouts/Notebook.astro';
+import { profiles } from '../site';
 ---
 
 <Notebook title="Contact" description="Get in touch with Ryan Teo about hiring or a freelance project." verso="ruled">
-  <h1 slot="verso">Contact</h1>
+  <Fragment slot="verso">
+    <h1>Contact</h1>
+    <p class="offer">
+      I take on full stack web apps, internal tools and portfolio sites, and reply within 2 working days.
+    </p>
+    <ul class="elsewhere">
+      {profiles.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
+    </ul>
+  </Fragment>
+
+  {/* The script enables the button; until then nothing can be sent. */}
+  <form class="postcard" method="post" action="/api/contact">
+    <label>From <input name="name" autocomplete="name" required maxlength={limits.name} /></label>
+    <label>Reply to <input name="email" type="email" autocomplete="email" required maxlength={limits.email} /></label>
+    <label>
+      About
+      <select name="about">{abouts.map((about) => <option>{about}</option>)}</select>
+    </label>
+    <label>Message <textarea name="message" rows="6" required maxlength={limits.message}></textarea></label>
+    <div class="turnstile"></div>
+    <button disabled>Stamp and send</button>
+    <p class="status" role="status"></p>
+    <div class="sent" hidden><Stamp>Sent</Stamp></div>
+  </form>
+  <noscript><p>The postcard needs JavaScript. Please use a link on this page instead.</p></noscript>
 </Notebook>
