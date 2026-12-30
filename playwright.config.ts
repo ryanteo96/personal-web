@@ -36,5 +36,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },
     { name: 'phone', use: devices['Pixel 7'] },
+    // Safari's engine. Locally it needs `npx playwright install webkit` once.
+    { name: 'webkit', use: devices['iPhone 15'] },
   ],
 });
