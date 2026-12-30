@@ -12,6 +12,8 @@ export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // The default is half the cores. The site's tests mostly wait, so CI can use all four.
+  workers: process.env.CI ? '100%' : undefined,
   use: { baseURL: site },
   webServer: [
     {
