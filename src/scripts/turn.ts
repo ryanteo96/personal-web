@@ -1,16 +1,16 @@
-// The one owner of a Turn, however it was started. The Curl runs inside the router's loader, while
+// The one owner of a Turn, however it was started. A Curl nobody drags runs inside the router's loader, while
 // the old page is still live and the new one is parsed, so the swap only replaces its last frame.
 import { navigate } from 'astro:transitions/client';
 import { pages } from '../site';
 import { buildCurl, curl, settle, type Point, type Sheets } from './curl';
 
 type Turn = {
-  // held: a hand is on the paper. falling: let go short of the spine. loading: the next page is being
+  // held: a hand is on the paper. falling: let go too soon. loading: the next page is being
   // fetched and nothing is heading to it yet. turning: a sheet is on its way to the next page.
   stage: 'held' | 'falling' | 'loading' | 'turning';
   stop: AbortController; // the gesture's listeners
   sheets?: Sheets;
-  at?: Point; // where a hand let go of the sheet
+  landed?: Promise<void>; // the sheet let go by hand reaching the next page
   tween?: ReturnType<typeof settle>;
   signal?: AbortSignal; // the navigation's, to tell its swap from an abandoned one's
 };
@@ -29,10 +29,24 @@ function end(turn: Turn) {
   turn.stop.abort();
   turn.tween?.kill();
   turn.sheets?.remove();
+  markTab(location.pathname);
 }
 
 const slash = (path: string) => path.replace(/\/?$/, '/');
+
+// The tabs persist across pages, so the current one is marked here.
+function markTab(path: string) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.tabs a')) {
+    if (link.pathname === slash(path)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
 const order = (path: string) => pages.findIndex(({ href }) => href === slash(path));
+
+// Where each history entry was scrolled to when it was left. The router's own record is private.
+const left = new Map<number, number>();
+let entry: number = history.state?.index ?? 0;
 
 let swipedBack = false;
 let focusHeading = false;
@@ -45,7 +59,10 @@ addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransitio
 document.addEventListener(
   'click',
   (event) => {
-    if (current?.stage === 'turning' && (event.target as Element).closest('a[href]'))
+    if (
+      /turning|falling/.test(current?.stage ?? '') &&
+      (event.target as Element).closest('a[href]')
+    )
       event.preventDefault();
   },
   { capture: true },
@@ -53,35 +70,57 @@ document.addEventListener(
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// A tap on an outer edge turns the page; a drag or swipe from there turns it by hand.
+// The pages a hand may turn to, kept for the visit so the sheet is there as soon as it is pulled.
+const fetched = new Map<string, Promise<string>>();
+function read(href: string) {
+  let html = fetched.get(href);
+  if (!html) {
+    html = fetch(href).then((response) => {
+      if (!response.ok) throw new Error(`${response.status}`);
+      return response.text();
+    });
+    html.catch(() => fetched.delete(href));
+    fetched.set(href, html);
+  }
+  return html;
+}
+
+// A tap on an outer edge turns the page, and so does a drag from there or a finger swiping anywhere.
 document.addEventListener('pointerdown', (down) => {
   const target = down.target as Element;
-  // Only bare paper, so links and text near the edges keep working. A zoomed page is for panning.
   if (!down.isPrimary || down.button || down.ctrlKey || down.metaKey || down.shiftKey || current)
     return;
-  if (
-    !target.matches('.page, .spread') ||
-    !getSelection()!.isCollapsed ||
-    (visualViewport?.scale ?? 1) > 1.01
-  )
-    return;
+  // A zoomed page is for panning.
+  if (!getSelection()!.isCollapsed || (visualViewport?.scale ?? 1) > 1.01) return;
+  const spread = target.closest<HTMLElement>('.spread');
+  const at = order(location.pathname);
+  if (!spread || at < 0) return;
 
-  const spread = target.closest<HTMLElement>('.spread')!;
   const box = spread.getBoundingClientRect();
   const phone = matchMedia('(max-width: 760px)').matches;
+  const touch = down.pointerType === 'touch';
   const zone = phone ? 56 : 90;
-  const forward = down.clientX > box.right - zone;
-  if (!forward && down.clientX >= box.left + zone) return;
-  const href = pages[order(location.pathname) + (forward ? 1 : -1)]?.href;
-  if (order(location.pathname) < 0 || !href) return;
+  // Only bare paper, so links and text near the edges keep working.
+  const bare = target.matches('.page, .spread');
+  const edge = !bare
+    ? 0
+    : down.clientX > box.right - zone
+      ? 1
+      : down.clientX < box.left + zone
+        ? -1
+        : 0;
+  if (!(touch ? !target.closest('input, select, textarea') : pages[at + edge] && edge)) return;
   if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
+  if (touch)
+    for (const page of [pages[at - 1], pages[at + 1]]) if (page) read(page.href).catch(() => {});
 
-  const toward = forward ? -1 : 1;
+  // A swipe's direction picks the page; a mouse can only pull the edge it holds.
+  let step = edge;
   // A phone's spine is the screen edge, out of a finger's reach, so there the corner moves twice as far.
   const gain = phone ? 2 : 1;
   let dragging = false;
-  let horizontal = false;
   let last = down;
+  const moves: PointerEvent[] = [];
   const turn = start('held');
   const { stop } = turn;
 
@@ -91,49 +130,75 @@ document.addEventListener('pointerdown', (down) => {
   ];
 
   async function grab() {
-    const html = await fetch(href!).then((response) => response.text());
+    const html = await read(pages[at + step].href);
     const next = new DOMParser().parseFromString(html, 'text/html').querySelector('.spread');
     if (stop.signal.aborted || !next) return;
-    turn.sheets = buildCurl(spread, next, forward);
+    turn.sheets = buildCurl(spread!, next, step > 0);
     turn.sheets.move(corner());
   }
 
   function move(event: PointerEvent) {
     if (event.pointerId !== down.pointerId) return;
     last = event;
+    moves.push(event);
     const dx = event.clientX - down.clientX;
     const dy = event.clientY - down.clientY;
-    horizontal ||= Math.abs(dx) > Math.abs(dy);
     if (!dragging) {
       if (Math.hypot(dx, dy) <= 6) return;
-      // Up, down or away from the page: a scroll or a selection, not a turn.
-      if (Math.abs(dy) > Math.abs(dx) || dx * toward < 0) return end(turn);
+      if (touch) step = dx < 0 ? 1 : -1;
+      // Up, down, away from the page, past the last one or a selection: not a turn.
+      if (
+        Math.abs(dy) > Math.abs(dx) ||
+        dx * step > 0 ||
+        !pages[at + step] ||
+        !getSelection()!.isCollapsed
+      )
+        return end(turn);
       dragging = true;
       // A failed fetch leaves no sheet to drag; releasing far enough still navigates.
       if (!reducedMotion()) grab().catch(() => {});
     } else turn.sheets?.move(corner());
   }
 
-  function up(event: PointerEvent) {
-    if (event.pointerId !== down.pointerId) return;
-    const travel = (event.clientX - down.clientX) * toward;
-    // Half the spread's width of travel puts the corner on the spine, on desktop and (with `gain`) phones.
-    const past = reducedMotion() ? 30 : spread.offsetWidth / 2;
-    if (!dragging || travel > past) {
-      if (!turn.sheets) {
-        end(turn);
-        navigate(href!);
-        return;
-      }
-      // The router takes the sheet over from here.
-      turn.stage = 'turning';
-      turn.at = corner();
-      stop.abort();
-      navigate(href!, { info: { turn } });
-    } else fallBack();
+  // Whether letting go here carries on to the next page.
+  function carries(event: PointerEvent) {
+    const travel = (down.clientX - event.clientX) * step;
+    if (reducedMotion()) return travel > 30;
+    // A flick goes the way it was heading over its last 100 ms. Under 24px could be an unsteady tap.
+    if (touch && travel > 24) {
+      const before = moves.filter(({ timeStamp }) => event.timeStamp - timeStamp >= 100).at(-1);
+      const from = before ?? down;
+      const speed =
+        ((from.clientX - event.clientX) * step) / Math.max(1, event.timeStamp - from.timeStamp);
+      if (Math.abs(speed) > 0.25) return speed > 0;
+    }
+    // Half the spread's width is where a mouse has the corner on the spine; a finger needs less.
+    return travel > spread!.offsetWidth / (touch ? 3 : 2);
   }
 
-  // Let go short of the spine: the page falls back, with no navigation.
+  function up(event: PointerEvent) {
+    if (event.pointerId !== down.pointerId) return;
+    if (dragging ? !carries(event) : !edge || !pages[at + edge]) return fallBack();
+    const { href } = pages[at + step];
+    const { sheets } = turn;
+    if (!sheets) {
+      end(turn);
+      navigate(href);
+      return;
+    }
+    // The sheet carries on at once; the router takes over when it lands.
+    turn.stage = 'turning';
+    stop.abort();
+    turn.landed = new Promise((resolve) => {
+      turn.tween = settle(sheets, corner(), [sheets.W - sheets.s * sheets.W, sheets.C[1]], () => {
+        turn.stage = 'loading'; // until the router has the page, so a tab still answers
+        resolve();
+      });
+    });
+    navigate(href, { info: { turn } });
+  }
+
+  // Let go too soon: the page falls back, with no navigation.
   function fallBack() {
     if (!turn.sheets) return end(turn);
     turn.stage = 'falling';
@@ -144,6 +209,12 @@ document.addEventListener('pointerdown', (down) => {
   const options = { signal: stop.signal };
   addEventListener('pointermove', move, options);
   addEventListener('pointerup', up, options);
+  // A second finger is a pinch to zoom.
+  addEventListener(
+    'pointerdown',
+    (event) => event.pointerId !== down.pointerId && fallBack(),
+    options,
+  );
   addEventListener(
     'pointercancel',
     (event) => event.pointerId === down.pointerId && fallBack(),
@@ -152,7 +223,7 @@ document.addEventListener('pointerdown', (down) => {
   // Keeps a sideways swipe from scrolling the page or going back in history.
   addEventListener(
     'touchmove',
-    (event) => horizontal && event.cancelable && event.preventDefault(),
+    (event) => dragging && event.touches.length === 1 && event.cancelable && event.preventDefault(),
     {
       ...options,
       passive: false,
@@ -164,6 +235,9 @@ document.addEventListener('astro:before-preparation', (event) => {
   const handed = (event.info as { turn?: Turn } | undefined)?.turn;
   const turn = handed && handed === current ? handed : start('loading');
   turn.signal = event.signal;
+  left.set(entry, scrollY);
+  // At once, so a tap on a tab answers while its page loads and turns.
+  markTab(event.to.pathname);
   event.signal.addEventListener('abort', () => end(turn));
   const load = event.loader;
   event.loader = async () => {
@@ -187,11 +261,15 @@ document.addEventListener('astro:before-preparation', (event) => {
     if (a < 0 || b < 0) return;
     const forward = b > a;
 
-    turn.stage = 'turning';
-    const sheets = (turn.sheets ??= buildCurl(spread, next, forward));
+    // Going back or forward lands where that page was left.
+    const { index, scrollY: saved = 0 } = history.state ?? {};
+    const landing = navigationType === 'traverse' ? (left.get(index) ?? saved) : 0;
     await new Promise<void>((resolve) => {
       signal.addEventListener('abort', () => resolve());
-      turn.tween = curl(sheets, resolve, turn.at);
+      if (turn.landed) return void turn.landed.then(resolve);
+      turn.stage = 'turning';
+      turn.sheets = buildCurl(spread, next, forward, landing);
+      turn.tween = curl(turn.sheets, resolve);
     });
   };
 });
@@ -209,11 +287,8 @@ document.addEventListener('astro:before-swap', (event) => {
 
 document.addEventListener('astro:after-swap', () => {
   if (swapping) end(swapping);
-  // The tabs persist across pages, so the current one is marked here.
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.tabs a')) {
-    if (link.pathname === slash(location.pathname)) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+  markTab(location.pathname);
+  entry = history.state?.index ?? 0;
 });
 
 document.addEventListener('astro:page-load', () => {

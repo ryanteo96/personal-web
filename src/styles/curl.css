@@ -33,6 +33,19 @@
     rgb(60 45 20 / 0.14)
   );
 }
+/* Kept on layers of their own, so a phone moves and clips them without repainting the paper. */
+.curl-scene,
+.curl-back,
+.curl-shade {
+  will-change: transform;
+}
+.curl-scene {
+  position: absolute;
+  overflow: hidden;
+}
+.curl-scene[hidden] {
+  display: none;
+}
 .curl-lift {
   filter: drop-shadow(0 0 14px rgb(0 0 0 / 0.28));
 }
@@ -57,6 +70,10 @@
 html.turning,
 html.turning body {
   overflow-x: clip;
+}
+/* Scrolling mid-turn would land the page out of place. */
+html.turning {
+  touch-action: none;
 }
 
 /* No filter may animate on phones; the sheet keeps its static inset shadow. */

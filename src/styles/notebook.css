@@ -42,6 +42,10 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font-family: var(--print);
+}
+/* On a phone the curl draws the arriving Page with its desk. */
+body,
+.curl-scene {
   background:
     radial-gradient(1300px 900px at 12% 0, rgb(255 214 150 / 0.2), transparent) no-repeat,
     url('../assets/textures/wood.webp'),
@@ -78,6 +82,8 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 672px;
+  /* Sideways is for turning the page. Without this the browser takes the swipe over part way. */
+  touch-action: pan-y pinch-zoom;
   box-shadow:
     2px 1px 0 #ddd4bf,
     3px 2px 0 #f1ebdc,
@@ -204,7 +210,8 @@ footer a:focus-visible {
   html {
     scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  body {
+  body,
+  .curl-scene {
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
   .book {
