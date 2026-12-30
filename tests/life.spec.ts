@@ -74,3 +74,14 @@ test.describe('with every section filled', () => {
     ).toBe(0);
   });
 });
+
+test('the run log stays clear of the elastic band', async ({ page }) => {
+  for (const width of [761, 820, 961]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/life/');
+    const table = (await page.getByRole('table', { name: 'Races' }).boundingBox())!;
+    const spread = (await page.locator('.spread').boundingBox())!;
+    // The band's left edge is 30px in from the spread's right.
+    expect(table.x + table.width, `at ${width}px`).toBeLessThan(spread.x + spread.width - 30);
+  }
+});

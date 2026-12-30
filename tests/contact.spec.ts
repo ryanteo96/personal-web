@@ -313,3 +313,12 @@ test('a blocked Turnstile is asked for once, and the postcard says so', async ({
   await page.waitForTimeout(500);
   expect(asked).toBe(1);
 });
+
+test('"Ask about a project" opens the postcard on freelance work', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Ask about a project' }).click();
+  // A phone's turn shows a copy of the postcard until it lands.
+  await expect(page.locator('html')).not.toHaveClass(/turning/);
+  await expect(page).toHaveURL(/about=Freelance/);
+  await expect(page.getByLabel('About')).toHaveValue('Freelance project');
+});

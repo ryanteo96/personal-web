@@ -46,22 +46,9 @@
   outline: 2px solid var(--pencil);
   outline-offset: 2px;
 }
-footer button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-footer button:focus-visible {
-  outline: 2px solid #ece5d6;
-  outline-offset: 3px;
-}
-/* Room to scroll the footer, and whatever has focus, out from under the slip.
+/* Room to scroll the end of the page, and whatever has focus, out from under the slip.
    Not scroll-padding: the router refocuses the tab, which would then scroll the arriving page. */
-html:has(.consent:not([hidden])) :is(main, footer) :is(a, input, select, textarea, button) {
+html:has(.consent:not([hidden])) main :is(a, input, select, textarea, button) {
   scroll-margin-bottom: 240px;
 }
 body:has(.consent:not([hidden])) {
@@ -76,16 +63,10 @@ body:has(.consent:not([hidden])) {
     width: calc(100% - 20px);
     max-height: calc(100svh - 90px);
   }
-  html:has(.consent:not([hidden])) :is(main, footer) :is(a, input, select, textarea, button) {
+  html:has(.consent:not([hidden])) main :is(a, input, select, textarea, button) {
     scroll-margin-bottom: calc(280px + env(safe-area-inset-bottom));
   }
   body:has(.consent:not([hidden])) {
     padding-bottom: calc(280px + env(safe-area-inset-bottom));
-  }
-}
-
-@media (scripting: none) {
-  footer button {
-    display: none;
   }
 }

@@ -92,3 +92,19 @@ for (const [name, use] of [
     });
   });
 }
+
+test('a page seen before is drawn finished, until a reload', async ({ page }) => {
+  const settled = async (label: string, path: RegExp) => {
+    await page.getByRole('link', { name: label }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('html')).not.toHaveClass(/turning/);
+    await expect(page.locator('.hold > .book > .spread > .page h1')).toContainText(label);
+  };
+  await page.goto('/life/');
+  await settled('Experience', /experience/);
+  await settled('Life', /life/);
+  expect(await animation(page)).toBe('none');
+  await expect(stamp(page)).toHaveCSS('opacity', '0.88');
+  await page.reload();
+  expect(await animation(page)).toBe('aside-wipe');
+});

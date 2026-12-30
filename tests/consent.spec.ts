@@ -89,6 +89,7 @@ test('declining in one tab stops page views in another that is already open', as
   await other.goto('/');
   await expect.poll(() => views(other)).toEqual(['/']);
 
+  await turnTo(page, 'Contact', '/contact/');
   await page.getByRole('button', { name: 'Analytics choice' }).click();
   await slip(page).getByRole('button', { name: 'Decline' }).click();
   await other.bringToFront();

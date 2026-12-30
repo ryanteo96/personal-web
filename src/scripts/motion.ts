@@ -1,6 +1,16 @@
 // The Stamp's press. The handwriting is all CSS, in styles/motion.css.
 import { gsap } from 'gsap';
 
+// The pages already landed on. A reload forgets them, so their motion plays again.
+const played = new Set<string>();
+export const slash = (path: string) => path.replace(/\/?$/, '/');
+
+// On the Pages and not the spread, as a desktop's turning sheet copies only a Page.
+export function markPlayed(doc: Document, path: string) {
+  if (!played.has(slash(path))) return;
+  for (const page of doc.querySelectorAll('.spread > .page')) page.classList.add('played');
+}
+
 export function press(stamp: Element, delay = 0) {
   if (!matchMedia('(scripting: enabled) and (prefers-reduced-motion: no-preference)').matches)
     return;
@@ -40,8 +50,9 @@ export function press(stamp: Element, delay = 0) {
 
 // Fires on first load and after each turn has landed.
 document.addEventListener('astro:page-load', () => {
+  played.add(slash(location.pathname));
   for (const stamp of document.querySelectorAll('.stamp')) {
     // 0.9 s after the handwriting starts. A hidden Stamp is pressed by whatever shows it.
-    if (!stamp.closest('[hidden]')) press(stamp, 0.9);
+    if (!stamp.closest('[hidden], .played')) press(stamp, 0.9);
   }
 });

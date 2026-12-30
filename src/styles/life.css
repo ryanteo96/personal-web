@@ -63,10 +63,32 @@
     font-size: 11px;
   }
 }
-/* A date broken over three lines is hard to scan. Narrower than this, one line does not fit. */
-@media (min-width: 375px) and (max-width: 760px) {
-  .life table[aria-label='Races'] td:nth-child(2) {
+/* A date broken over lines is hard to scan. Narrower than this, one line does not fit. */
+@media (min-width: 375px) {
+  .life table[aria-label='Races'] :is(td:nth-child(2), th:last-child) {
     white-space: nowrap;
+  }
+}
+/* A tablet's page is too narrow for four columns, so the race name takes a line of its own. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .life table[aria-label='Races'] {
+    display: block;
+    font-size: 11px;
+  }
+  .life table[aria-label='Races'] :is(thead, tbody) {
+    display: block;
+  }
+  .life table[aria-label='Races'] tr {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    border-bottom: 1px solid #9fb0d0;
+  }
+  .life table[aria-label='Races'] :is(th, td) {
+    border: 0;
+  }
+  .life table[aria-label='Races'] tr > :first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
   }
 }
 
@@ -163,7 +185,7 @@
 
 /* Arriving on desktop, the items have yet to be taped on. */
 @media (min-width: 761px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .curl-fresh .life :is(.photos .photo, .passport li, .tickets li, .insert) {
+  .curl-fresh .life :is(.photos .photo, .passport li, .tickets li, .insert):not(.played *) {
     opacity: 0;
   }
 }
