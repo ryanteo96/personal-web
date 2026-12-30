@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { filled } from '../playwright.config';
+import { openLid } from './lid';
 
 // The filled build has a made-up measurement ID. Nothing here reaches Google: every request is answered locally.
 let google: string[] = [];
@@ -42,6 +43,7 @@ test('nothing is asked of Google while the slip is ignored or after it is declin
 
 test('after Accept, each page counts once, and the choice can be taken back', async ({ page }) => {
   await page.goto('/');
+  await openLid(page);
   await slip(page).getByRole('button', { name: 'Accept' }).click();
   await turnTo(page, 'Experience', '/experience/');
   await turnTo(page, 'Contact', '/contact/');
@@ -71,6 +73,7 @@ test('accepting before the page has finished loading counts it once', async ({ p
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await openLid(page);
   await slip(page).getByRole('button', { name: 'Accept' }).click();
   expect(await page.evaluate(() => document.readyState)).not.toBe('complete');
   finish();
@@ -84,6 +87,7 @@ test('declining in one tab stops page views in another that is already open', as
   context,
 }) => {
   await page.goto('/');
+  await openLid(page);
   await slip(page).getByRole('button', { name: 'Accept' }).click();
   const other = await context.newPage();
   await other.goto('/');
@@ -101,7 +105,7 @@ test('declining in one tab stops page views in another that is already open', as
 });
 
 test('the slip comes first by keyboard, passes axe and lets focus leave', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/experience/');
   await expect(slip(page)).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.consent').analyze()).violations).toEqual([]);
   for (const name of ['Accept', 'Decline']) {

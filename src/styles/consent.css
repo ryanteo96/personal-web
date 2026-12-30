@@ -51,22 +51,20 @@
 html:has(.consent:not([hidden])) main :is(a, input, select, textarea, button) {
   scroll-margin-bottom: 240px;
 }
-body:has(.consent:not([hidden])) {
-  padding-bottom: 240px;
+/* The slip waits for the book to be picked up: on a phone it would cover the Lid and its hint. */
+body:has(.shut) .consent {
+  display: none;
 }
 
 /* Above the tab strip. */
 @media (max-width: 760px) {
   .consent {
     left: 10px;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: calc(118px + env(safe-area-inset-bottom)); /* and the page numbers */
     width: calc(100% - 20px);
-    max-height: calc(100svh - 90px);
+    max-height: calc(100svh - 144px);
   }
   html:has(.consent:not([hidden])) main :is(a, input, select, textarea, button) {
     scroll-margin-bottom: calc(280px + env(safe-area-inset-bottom));
-  }
-  body:has(.consent:not([hidden])) {
-    padding-bottom: calc(280px + env(safe-area-inset-bottom));
   }
 }

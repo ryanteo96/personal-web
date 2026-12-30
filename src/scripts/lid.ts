@@ -38,7 +38,15 @@ if (
 ) {
   book.classList.add('ready');
   scrollTo(0, 0); // a reload part way down would miss it
-  book.querySelector('.front')!.addEventListener('click', () => open());
+  // A second tap hurries it.
+  book.querySelector('.front')!.addEventListener('click', () => {
+    if (!opened) return void open();
+    for (const move of book.getAnimations({ subtree: true })) move.playbackRate = 2.5;
+  });
+  // As on the pages themselves, without having to reach the Lid first.
+  addEventListener('keydown', (event) => {
+    if (['ArrowRight', 'Enter', ' '].includes(event.key) && event.target === document.body) open();
+  });
   // A screen reader can read the pages under the Lid; the keyboard reaching a link there opens it.
   spread.addEventListener('focusin', () => open());
   // There is no paper to turn yet, so scripts/turn.ts must not see these.

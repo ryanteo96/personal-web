@@ -36,7 +36,7 @@ test('after a turn the sheet lands, then the handwriting plays, then the Stamp',
       if (el) {
         seen.landed ||= performance.now();
         if (Number(getComputedStyle(el).opacity) > 0) seen.pressed ||= performance.now();
-        seen.blurred ||= el.style.filter.includes('blur');
+        seen.blurred ||= getComputedStyle(el).filter.includes('blur');
         const dipped = el.closest('.window')!;
         seen.dip = Math.max(seen.dip, new DOMMatrix(getComputedStyle(dipped).transform).m42);
       }

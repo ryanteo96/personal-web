@@ -1,5 +1,4 @@
 // Life's items tape on as their page is turned to.
-import { gsap } from 'gsap';
 
 // styles/life.css hides the same items until then. A page seen before, which scripts/motion.ts
 // marks, has its items on already.
@@ -14,14 +13,11 @@ export function tapeOn(spread: HTMLElement) {
     return left >= box.left - 8 && left < box.right;
   });
   if (!seen.length) return;
-  for (const item of seen) item.classList.add('taped');
-  gsap.from(seen, {
-    opacity: 0,
-    y: -40,
-    scale: 1.12,
-    ease: 'power3.out',
-    duration: 0.6,
-    stagger: 0.12,
-    clearProps: 'all',
+  seen.forEach((item, i) => {
+    item.classList.add('taped');
+    item.animate(
+      { opacity: [0, 1], transform: ['translateY(-40px) scale(1.12)', 'none'] },
+      { duration: 600, delay: i * 120, easing: 'cubic-bezier(.17,.84,.44,1)', fill: 'backwards' },
+    );
   });
 }

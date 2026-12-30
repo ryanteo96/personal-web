@@ -23,7 +23,9 @@ test.beforeEach(({ page }) =>
   page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 }),
 );
 
-test('a tab curls to the next page, keeps focus and ignores clicks mid-turn', async ({ page }) => {
+test('a tab curls to the next page and keeps focus, and a click mid-turn is done after it', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await open(page);
@@ -31,14 +33,14 @@ test('a tab curls to the next page, keeps focus and ignores clicks mid-turn', as
   await page.keyboard.press('Enter');
   await expect(curl(page)).toHaveCount(1);
   await tab(page, 'Life').click();
-  await arrived(page, '/experience/');
-  await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(/Experience/);
-  await expect(page.locator('h1')).toHaveText('Experience');
-  expect(await sameDocument(page)).toBe(true);
-  await tab(page, 'Life').focus();
-  await page.keyboard.press('Enter');
   await arrived(page, '/life/');
-  await expect(tab(page, 'Life')).toBeFocused();
+  await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(/Life/);
+  await expect(page.locator('h1')).toHaveText('Life');
+  expect(await sameDocument(page)).toBe(true);
+  await tab(page, 'Contact').focus();
+  await page.keyboard.press('Enter');
+  await arrived(page, '/contact/');
+  await expect(tab(page, 'Contact')).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -202,8 +204,9 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
   await tab(page, 'Life').click();
   await page.waitForFunction(() => (window as any).seen.clicked);
   await expect(curl(page)).toHaveCount(0);
-  await expect(page.locator('.hold > .book > .spread .page h1')).toHaveText('Ryan Teo');
-  expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
+  // Back's turn lands, and only then is the link followed.
+  await expect(page.locator('.hold > .book > .spread .page h1')).toHaveText('Contact');
+  expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/', '/contact/']);
 });
 
 test('a slow page shows the leather cover until it arrives', async ({ page }) => {

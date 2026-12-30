@@ -1,10 +1,10 @@
 /* Imported by the layout, not the page: the curl draws the arriving page before its own styles load.
-   Every line box is a multiple of 32px, so the text stays on the ruled paper. */
+   Every line box is a multiple of --line, so the text stays on the ruled paper. */
 .spread .page > h1.work,
 .curl h1.work {
-  margin: 0 0 32px;
+  margin: 0 0 var(--line);
   font-size: clamp(34px, 5vw, 60px);
-  line-height: 64px;
+  line-height: calc(2 * var(--line));
 }
 
 /* The timeline: a red margin line with a dot for each entry. */
@@ -15,7 +15,7 @@
 }
 .timeline li {
   position: relative;
-  padding: 0 0 32px 24px;
+  padding: 0 0 var(--line) 24px;
   border-left: 1px solid rgb(200 67 43 / 0.55);
 }
 .timeline li::before {
@@ -31,7 +31,7 @@
 .timeline :is(h2, h3, p) {
   margin: 0;
   font-size: 17px;
-  line-height: 32px;
+  line-height: var(--line);
 }
 .timeline :is(h2, h3) {
   font-size: 20px;
@@ -39,25 +39,25 @@
   letter-spacing: -0.01em;
 }
 .timeline .when {
-  font: 13px/32px var(--mono);
+  font: 13px/var(--line) var(--mono);
   color: #5e5a50;
 }
 
 .leaf h2.section {
   margin: 0;
-  font: 700 32px/64px var(--print);
+  font: 700 32px/calc(2 * var(--line)) var(--print);
   letter-spacing: -0.02em;
   text-transform: none;
 }
 .section + .timeline {
-  margin-top: 32px;
+  margin-top: var(--line);
 }
 
 .field {
   display: flex;
   gap: 16px;
-  margin: 32px 0 0;
-  font: 13px/32px var(--mono);
+  margin: var(--line) 0 0;
+  font: 13px/var(--line) var(--mono);
 }
 .field dt {
   color: #5e5a50;
@@ -107,7 +107,7 @@
 
 /* Drops the baselines onto the rules. */
 .flow:has(.timeline) {
-  padding-top: 42px;
+  padding-top: calc(var(--line) + 10px);
 }
 h2.section {
   position: relative;

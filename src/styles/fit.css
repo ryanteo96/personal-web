@@ -1,0 +1,117 @@
+/* How much is written on a page of each size. Last of the styles, as it adjusts the others. */
+
+/* A book keeps its shape, so on a tall screen it stops growing and sits in the middle of the desk. */
+@media screen and (scripting: enabled) and (min-width: 761px) {
+  .hold {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+  }
+  .book {
+    height: min(100svh - 72px, 860px);
+  }
+}
+/* Tighter on short screens, so that Home and Experience still fit one Spread on a laptop. */
+@media screen and (scripting: enabled) and (min-width: 761px) and (max-height: 800px) {
+  :root {
+    --line: 26px;
+  }
+  .book {
+    height: calc(100svh - 40px);
+    margin-block: 20px;
+  }
+  .flow {
+    padding-block: 32px 40px;
+  }
+  h1 {
+    margin-top: 8px;
+  }
+  .slip {
+    margin-top: 36px;
+  }
+  .leaf h2:not(.section) {
+    margin-top: 18px;
+  }
+  .section + .timeline {
+    margin-top: 0;
+  }
+  .back-pocket {
+    padding-top: 36px;
+  }
+  .pocket {
+    height: 88px;
+  }
+  .postcard textarea {
+    height: 92px;
+  }
+}
+/* A phone on its side. */
+@media screen and (scripting: enabled) and (min-width: 761px) and (max-height: 480px) {
+  .book {
+    height: calc(100svh - 16px);
+    margin-block: 8px;
+  }
+  .flow {
+    padding: 20px 36px 32px;
+    column-gap: 72px;
+  }
+  .tabs {
+    top: 12px;
+  }
+  .tabs a {
+    height: calc((100svh - 60px) / 4);
+    min-height: 0;
+    padding-block: 4px;
+    letter-spacing: 0;
+  }
+  .tabs span {
+    display: none;
+  }
+  .slip {
+    margin-top: 20px;
+    padding: 4px 16px 10px;
+  }
+  .slip dd {
+    font-size: 20px;
+  }
+  .slip .stamp {
+    margin-top: 12px;
+    padding: 5px 10px;
+    font-size: 15px;
+  }
+}
+@media screen and (scripting: enabled) and (max-width: 760px) {
+  :root {
+    --line: 26px;
+  }
+  .flow {
+    padding: 20px 22px 44px;
+  }
+  h1 {
+    margin-top: 0;
+  }
+  .slip {
+    margin-top: 32px;
+  }
+  .page + .page {
+    margin-top: 28px;
+  }
+  .section + .timeline {
+    margin-top: 0;
+  }
+  /* The postcard is one card, so it starts a page and fits on it. */
+  .leaf:has(> .postcard) {
+    -webkit-column-break-before: always;
+    break-before: column;
+    margin-top: 0;
+  }
+  .postcard {
+    padding: 14px 18px;
+  }
+  .postcard textarea {
+    height: 104px;
+  }
+  .book .flow .postcard > * {
+    margin-bottom: 9px;
+  }
+}

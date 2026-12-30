@@ -1,13 +1,13 @@
 /* Imported by the layout, not the page: the curl draws the arriving page before its own styles load. */
 .offer {
   margin: 24px 0 0;
-  line-height: 32px;
+  line-height: var(--line);
 }
 .elsewhere {
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
-  line-height: 32px;
+  line-height: var(--line);
 }
 .elsewhere a,
 .status a {

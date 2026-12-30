@@ -21,7 +21,7 @@ test('one book size on every section, and nothing scrolls', async ({ page }) => 
 });
 
 test('every line of a long section is on one of its pages', async ({ page }) => {
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
   await page.goto('/experience/');
   const count = await views(page);
   expect(count).toBeGreaterThan(1);
@@ -65,6 +65,7 @@ test('the arrow keys turn through a section and on to the next, and back', async
 test('back returns to the page a section was left at, and its tab to the first', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
   await page.goto('/experience/');
   await next(page);
   await settled(page);
@@ -87,10 +88,29 @@ test('whatever takes focus is turned to', async ({ page }) => {
   await expect(send).toBeInViewport({ ratio: 1 });
 });
 
+test('what is asked for during a turn is done once it lands', async ({ page }) => {
+  await page.goto('/experience/');
+  await page.getByRole('link', { name: 'Life' }).click();
+  await expect(page.locator('.curl')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Contact' }).click();
+  await expect(page).toHaveURL('/contact/');
+  await settled(page);
+  await expect(page.locator('.hold > .book > .spread h1')).toHaveText('Contact');
+});
+
+test('a tab does not wait for the network', async ({ page }) => {
+  await page.goto('/experience/', { waitUntil: 'networkidle' });
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await page.getByRole('link', { name: 'Life' }).click();
+  await expect(page).toHaveURL('/life/');
+  expect(asked).not.toContain('/life/');
+});
+
 // Stands in for a heading link, a phrase link and find in page, which scroll the same way. Find in page
 // itself cannot be asked for from here.
 test('a heading link and a scroll to a found word both turn to the page', async ({ page }) => {
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
   await page.goto('/experience/');
   const oldest = page.locator('.hold .timeline li').last();
   await oldest.evaluate((el) => (el.id = 'oldest'));
@@ -122,6 +142,14 @@ test('printing lays a section out at its full length', async ({ page }) => {
 
 test.describe('with every section filled', () => {
   test.use({ baseURL: filled });
+
+  test('the consent slip waits for the Lid, and adds nothing to scroll', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.consent')).toBeHidden();
+    await page.locator('.front').click();
+    await expect(page.locator('.consent')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+  });
 
   test('items tape on as their page is turned to, and stay on', async ({ page }) => {
     await page.goto('/life/');

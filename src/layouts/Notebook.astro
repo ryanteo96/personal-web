@@ -11,6 +11,7 @@ import '../styles/contact.css';
 import '../styles/consent.css';
 import '../styles/objects.css';
 import '../styles/lid.css';
+import '../styles/fit.css';
 import interTight from '../assets/fonts/inter-tight.woff2?url';
 import Consent from '../components/Consent.astro';
 import Lid from '../components/Lid.astro';
@@ -38,6 +39,7 @@ const fullTitle = `${title} — Ryan Teo`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#38312a" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {url && <link rel="canonical" href={url} />}
@@ -69,7 +71,7 @@ const fullTitle = `${title} — Ryan Teo`;
           {pages.map(({ href, label, tab }, i) => (
             <a
               href={href}
-              data-astro-prefetch="load"
+              data-astro-prefetch="false"
               style={{ '--tab': tab }}
               aria-current={href === path ? 'page' : undefined}
             >
@@ -109,6 +111,7 @@ const fullTitle = `${title} — Ryan Teo`;
       </div>
     </div>
     <script>
+      import '../scripts/fetched';
       import '../scripts/cover';
       import '../scripts/lid';
       import '../scripts/turn';

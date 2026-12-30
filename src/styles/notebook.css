@@ -27,8 +27,9 @@
   --tape: #e8d6a0;
   --print: 'Inter Tight', system-ui, sans-serif;
   --hand: 'Caveat', cursive;
+  --line: 32px; /* between the rules on ruled paper */
   --mono: 'JetBrains Mono', ui-monospace, monospace;
-  --grain: url('../assets/textures/grain.webp');
+  --grain: url('../assets/textures/grain.avif');
   --leather:
     linear-gradient(115deg, rgb(255 238 212 / 0.2), transparent 42%, rgb(0 0 0 / 0.3)),
     url('../assets/textures/leather.webp') 0 0 / 320px, #5a3520;
@@ -51,7 +52,7 @@ body,
 .curl-scene {
   background:
     radial-gradient(1300px 900px at 12% 0, rgb(255 214 150 / 0.2), transparent) no-repeat,
-    url('../assets/textures/wood.webp'),
+    url('../assets/textures/wood.avif'),
     var(--desk);
 }
 
@@ -234,11 +235,13 @@ h1 {
     0 6px;
 }
 .ruled {
-  background-image: var(--grain), var(--sheen), linear-gradient(transparent 31px, #bfcbe2 31px);
+  background-image:
+    var(--grain), var(--sheen),
+    linear-gradient(transparent calc(var(--line) - 1px), #bfcbe2 calc(var(--line) - 1px));
   background-size:
     192px,
     100% 100%,
-    100% 32px;
+    100% var(--line);
 }
 
 /* The two halves of a desktop's spread have their own paper. The colour stays under them. */
@@ -465,5 +468,33 @@ h1 {
     width: auto;
     margin: 0;
     padding: 0;
+  }
+  .flow {
+    translate: none !important;
+  }
+}
+
+/* What is pressed gives way at once. */
+.tabs a,
+.folio button,
+.front,
+.postcard button,
+.consent button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabs a:active {
+  filter: brightness(0.9);
+  transform: translateX(-4px);
+}
+.folio button:active {
+  transform: scale(0.8);
+}
+.postcard button:active {
+  transform: translateY(2px);
+}
+@media (max-width: 760px) {
+  .tabs a:active {
+    transform: translateY(2px);
   }
 }

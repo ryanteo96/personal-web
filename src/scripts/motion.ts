@@ -1,5 +1,4 @@
 // The Stamp's press. The handwriting is all CSS, in styles/motion.css.
-import { gsap } from 'gsap';
 
 // The pages already landed on. A reload forgets them, so their motion plays again.
 const played = new Set<string>();
@@ -15,37 +14,34 @@ export function markPlayed(doc: Document, path: string) {
 export function press(stamp: Element, delay = 0) {
   if (!matchMedia('(scripting: enabled) and (prefers-reduced-motion: no-preference)').matches)
     return;
+  const from = 'translateY(-20px) rotate(-14deg) scale(1.9)';
   const phone = matchMedia('(max-width: 760px)').matches;
-  const blur = (px: number) => (phone ? {} : { filter: `blur(${px}px)` });
-  // What is written dips, not the spread: the Lid turns that one, and GSAP would keep the turn.
-  const page = stamp.closest('.window');
-  gsap
-    .timeline({ delay })
-    .set(stamp, { animation: 'none' })
-    .fromTo(
-      stamp,
-      { opacity: 0, scale: 1.9, y: -20, rotate: -14, ...blur(2) },
+  const wobble = Array.from({ length: 24 }, (_, i) => {
+    const t = i / 23;
+    const k = i === 23 ? 1 : 1 - 2 ** (-10 * t) * Math.cos((t * 2 * Math.PI) / 0.5);
+    return {
+      offset: 0.34 + 0.66 * t,
+      transform: `rotate(-9deg) scale(${0.94 + 0.06 * k})`,
+      opacity: 0.88,
+    };
+  });
+  stamp.animate(
+    [
       {
-        opacity: 0.9,
-        scale: 0.94,
-        y: 0,
-        rotate: -9,
-        ...blur(0),
-        duration: 0.18,
-        ease: 'power4.in',
+        transform: from,
+        opacity: 0,
+        ...(!phone && { filter: 'blur(2px)' }),
+        easing: 'cubic-bezier(.76,0,.88,.28)',
       },
-    )
-    .to(page, {
-      y: 2,
-      duration: 0.06,
-      yoyo: true,
-      repeat: 1,
-      onComplete: () => void gsap.set(page, { clearProps: 'transform' }),
-    })
-    .to(
-      stamp,
-      { scale: 1, opacity: 0.88, duration: 0.35, ease: 'elastic.out(1, .5)', clearProps: 'filter' },
-      '<',
+      ...wobble,
+    ],
+    { duration: 530, delay: delay * 1000, fill: 'both' },
+  );
+  stamp
+    .closest('.window')
+    ?.animate(
+      { transform: ['none', 'translateY(2px)', 'none'] },
+      { duration: 120, delay: delay * 1000 + 180 },
     );
 }
 
