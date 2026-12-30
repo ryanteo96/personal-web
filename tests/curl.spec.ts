@@ -80,7 +80,7 @@ test('back during a turn abandons it', async ({ page }) => {
   await expect(curl(page)).toHaveCount(1);
   await page.goBack();
   // The URL is already `/` before Home is in, so wait for its own h1, not a copy on the turning sheet.
-  await expect(page.locator('.book > .spread > .page h1')).toHaveText('Ryan Teo');
+  await expect(page.locator('.hold > .book > .spread > .page h1')).toHaveText('Ryan Teo');
   await arrived(page, '/');
   await tab(page, 'Contact').click();
   await arrived(page, '/contact/');
@@ -188,7 +188,7 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
       const observer = new MutationObserver(() => {
         if (!document.querySelector('.curl')) return;
         observer.disconnect();
-        const leaf = document.querySelector('.book > .spread > .leaf')!;
+        const leaf = document.querySelector('.hold > .book > .spread > .leaf')!;
         leaf.insertAdjacentHTML('beforeend', '<a href="/contact/">Write to me</a>');
         (leaf.lastElementChild as HTMLAnchorElement).click();
         seen.clicked = true;
@@ -200,6 +200,6 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
   await tab(page, 'Life').click();
   await page.waitForFunction(() => (window as any).seen.clicked);
   await expect(curl(page)).toHaveCount(0);
-  await expect(page.locator('.book > .spread > .page h1')).toHaveText('Ryan Teo');
+  await expect(page.locator('.hold > .book > .spread > .page h1')).toHaveText('Ryan Teo');
   expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
 });

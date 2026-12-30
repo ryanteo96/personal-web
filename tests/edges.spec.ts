@@ -101,6 +101,212 @@ test('a short drag falls back, with no navigation and no history entry', async (
   await expect(page).toHaveURL('/life/');
 });
 
+test.describe('a finger', () => {
+  test.beforeEach(() => test.skip(test.info().project.name !== 'phone'));
+  const middle = { x: 200, y: 300 };
+
+  // A thumb drifts up or down as it goes, which used to hand the swipe to the browser.
+  for (const [name, dx, path] of [
+    ['left', -190, '/life/'],
+    ['right', 190, '/'],
+  ] as const)
+    test(`swiping ${name} anywhere turns the page, even over text`, async ({ page }) => {
+      await open(page);
+      const release = await drag(page, middle, dx, 25);
+      await expect(curl(page)).toHaveCount(1);
+      await release();
+      await landed(page, path);
+      expect(await sameDocument(page)).toBe(true);
+      expect(await newEntries(page)).toBe(1);
+    });
+
+  test('a swipe back folds the paper under the finger, like a swipe forward', async ({ page }) => {
+    for (const dx of [-100, 100]) {
+      await open(page);
+      const { x, width } = (await page.locator('.spread').boundingBox())!;
+      await drag(page, middle, dx);
+      // The arriving page is uncovered from the side the finger came from, as far as it has moved.
+      const shown = () =>
+        page
+          .locator('.curl-scene')
+          .first()
+          .evaluate((scene) => {
+            const points = (scene as HTMLElement).style.clipPath.matchAll(/([-\d.]+)px [-\d.]+px/g);
+            return [...points].map((point) => Number(point[1]));
+          });
+      const xs = await shown();
+      if (dx < 0) expect(Math.min(...xs)).toBeCloseTo(x + width + dx, -1);
+      else expect(Math.max(...xs)).toBeCloseTo(x + dx, -1);
+      await expect(page.locator('.curl-bleed')).toBeVisible();
+    }
+  });
+
+  for (const [side, path] of [
+    ['right', '/life/'],
+    ['left', '/'],
+  ] as const)
+    test(`a swipe from the ${side} side of the screen is not left to the browser`, async ({
+      page,
+    }) => {
+      await open(page);
+      const { width } = page.viewportSize()!;
+      const refused = page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            addEventListener('touchstart', (event) => resolve(event.defaultPrevented)),
+          ),
+      );
+      const x = side === 'right' ? width - 4 : 4;
+      const release = await drag(page, { x, y: 300 }, side === 'right' ? -200 : 200, 20);
+      expect(await refused).toBe(true);
+      await expect(curl(page)).toHaveCount(1);
+      await release();
+      await landed(page, path);
+    });
+
+  test('the side of the screen still scrolls', async ({ page }) => {
+    await open(page);
+    const x = page.viewportSize()!.width - 4;
+    await (
+      await drag(page, { x, y: 500 }, 0, -300)
+    )();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    await expect(page).toHaveURL('/experience/');
+  });
+
+  test('a short flick turns the page', async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 300 }] : [] });
+    await touch('touchStart', 300);
+    for (const x of [260, 220, 190]) await touch('touchMove', x);
+    await touch('touchEnd');
+    await landed(page, '/life/');
+  });
+
+  test('a pinch does not turn the page', async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...xs: number[]) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: xs.map((x, id) => ({ x, y: 300, id })),
+      });
+    await touch('touchStart', 220);
+    await touch('touchStart', 220, 180);
+    for (const d of [20, 60, 100]) await touch('touchMove', 220 + d, 180 - d);
+    await touch('touchEnd');
+    await page.waitForTimeout(600);
+    await expect(curl(page)).toHaveCount(0);
+    await expect(page).toHaveURL('/experience/');
+  });
+
+  test('a tab still answers when a swiped page is slow to load', async ({ page }) => {
+    await open(page);
+    // Read by the swipe, then held when the router asks for it.
+    let requests = 0;
+    await page.route('**/life/', async (route) => {
+      if (++requests === 1) await route.continue();
+    });
+    await (
+      await drag(page, middle, -190)
+    )();
+    await expect.poll(() => requests).toBe(2);
+    await page.waitForTimeout(600); // the sheet lands in 0.35 s
+    await page.locator('.tabs a[href="/contact/"]').click();
+    await landed(page, '/contact/');
+  });
+
+  test('a tap that wobbles does not turn the page', async ({ page }) => {
+    await open(page);
+    const cdp = await page.context().newCDPSession(page);
+    const at = (x: number) => ({ touchPoints: [{ x, y: 300 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...at(300) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at(284) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(600);
+    await expect(curl(page)).toHaveCount(0);
+    await expect(page).toHaveURL('/experience/');
+  });
+
+  test('scrolling and swiping in a field do not turn the page', async ({ page }) => {
+    await open(page);
+    await (
+      await drag(page, { x: 200, y: 500 }, 20, -300)
+    )();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await expect(curl(page)).toHaveCount(0);
+    await expect(page).toHaveURL('/experience/');
+    await open(page, '/contact/');
+    const field = page.getByLabel('From');
+    await field.scrollIntoViewIfNeeded();
+    const box = (await field.boundingBox())!;
+    await (
+      await drag(page, { x: box.x + 30, y: box.y + 10 }, 200)
+    )();
+    await page.waitForTimeout(300);
+    await expect(curl(page)).toHaveCount(0);
+    await expect(page).toHaveURL('/contact/');
+  });
+
+  test('going forward draws the page where it was left', async ({ page }) => {
+    await open(page, '/life/');
+    await page.locator('.tabs a[href="/experience/"]').click();
+    await landed(page, '/experience/');
+    await page.evaluate(() => scrollTo(0, 400));
+    // The address changes before the page does, so wait for the live page's own h1.
+    const h1 = page.locator('.hold > .book > .spread > .page h1');
+    await page.goBack();
+    await expect(h1).toHaveText('Life');
+    await landed(page, '/life/');
+    await page.evaluate(() => {
+      const look = () => {
+        const h1 = document.querySelector('.curl-scene h1');
+        if (h1?.getClientRects().length)
+          Object.assign(window, { drawn: h1.getBoundingClientRect().top });
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goForward();
+    await expect(h1).toHaveText('Experience');
+    await landed(page, '/experience/');
+    const top = await h1.evaluate((h1) => h1.getBoundingClientRect().top);
+    expect(top).toBeLessThan(-200);
+    expect(await page.evaluate(() => (window as any).drawn)).toBeCloseTo(top, 0);
+  });
+
+  for (const [from, to] of [
+    ['/experience/', '/life/'],
+    ['/contact/', '/experience/'],
+  ])
+    test(`from part way down ${from}, ${to} is drawn where it lands`, async ({ page }) => {
+      await open(page, from);
+      await page.evaluate(() => scrollTo(0, 350));
+      await page.evaluate(() => {
+        const look = () => {
+          const h1 = document.querySelector('.curl-scene h1');
+          if (h1?.getClientRects().length)
+            Object.assign(window, { drawn: h1.getBoundingClientRect().top });
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      await page.locator(`.tabs a[href="${to}"]`).dispatchEvent('click');
+      await landed(page, to);
+      const top = await page.locator('h1').evaluate((h1) => h1.getBoundingClientRect().top);
+      expect(await page.evaluate(() => (window as any).drawn)).toBeCloseTo(top, 0);
+    });
+});
+
+test('a tapped tab is marked at once, before its page has loaded', async ({ page }) => {
+  const life = await loadingLife(page);
+  await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(/Life/);
+  life.release();
+  await landed(page, '/life/');
+});
+
 test('a vertical drag, a link and text at the edge do not turn the page', async ({ page }) => {
   await open(page);
   await (

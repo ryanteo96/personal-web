@@ -42,6 +42,10 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font-family: var(--print);
+}
+/* On a phone the curl draws the arriving Page with its desk. */
+body,
+.curl-scene {
   background:
     radial-gradient(1300px 900px at 12% 0, rgb(255 214 150 / 0.2), transparent) no-repeat,
     url('../assets/textures/wood.webp'),
@@ -55,6 +59,11 @@ h1 {
   font-weight: 800;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
+}
+
+/* Sideways is for turning the page. Without this the browser takes the swipe over part way. */
+.hold {
+  touch-action: pan-y pinch-zoom;
 }
 
 /* Kraft cover edge around the pages. */
@@ -204,7 +213,8 @@ footer a:focus-visible {
   html {
     scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  body {
+  body,
+  .curl-scene {
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
   .book {
