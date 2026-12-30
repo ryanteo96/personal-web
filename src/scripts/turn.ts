@@ -120,6 +120,30 @@ document.addEventListener('focusin', (event) => {
   const spread = element.closest<HTMLElement>('.hold > .book > .spread');
   if (spread && !current) open(spread, viewOf(spread, element));
 });
+// The browser scrolls a found word, or a phrase a link names, into the middle: turn to where that is.
+document.addEventListener(
+  'scroll',
+  (event) => {
+    const box = event.target as HTMLElement;
+    if (!box.classList?.contains('window') || current) return;
+    const spread = box.closest<HTMLElement>('.hold > .book > .spread');
+    // A new width moves every page, which refit sees to.
+    if (!spread || spread.dataset.width !== `${spread.clientWidth}`) return;
+    const at = Math.round(box.scrollLeft / spread.clientWidth);
+    if (at !== view(spread)) open(spread, at);
+    // Only the scroll: Safari goes back to a linked phrase on every new layout, so writing the
+    // page again here would loop.
+    else if (box.scrollLeft !== at * spread.clientWidth) box.scrollLeft = at * spread.clientWidth;
+  },
+  { capture: true },
+);
+// A link to a heading says which element, so there is nothing to work out from the scroll.
+function toHash() {
+  const element = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const spread = element?.closest<HTMLElement>('.hold > .book > .spread');
+  if (spread) open(spread, viewOf(spread, element!));
+}
+addEventListener('hashchange', toHash);
 // Pictures, fonts, a new window size and a form's own messages all move what is on which page.
 let reflow = 0;
 const refit = () => {
@@ -399,23 +423,9 @@ document.addEventListener('astro:after-swap', () => {
   entry = history.state?.index ?? 0;
 });
 
-// Find-in-page and a link to a phrase scroll the hidden overflow; turn to that page instead.
-// shortcut: only pages further on, as nothing scrolls back past the start; matters once sections run long.
-document.addEventListener(
-  'scroll',
-  (event) => {
-    const box = event.target as HTMLElement;
-    if (!box.classList?.contains('window') || !box.scrollLeft) return;
-    const spread = box.parentElement!;
-    const to = view(spread) + Math.ceil(box.scrollLeft / spread.clientWidth);
-    box.scrollLeft = 0;
-    if (!current) open(spread, to);
-  },
-  { capture: true },
-);
-
 document.addEventListener('astro:page-load', () => {
   open(liveSpread(), view(liveSpread()));
+  toHash();
   setTimeout(next); // the router is still finishing
   written.disconnect();
   written.observe(liveSpread(), { childList: true, subtree: true, characterData: true });

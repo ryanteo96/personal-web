@@ -147,7 +147,7 @@ h1 {
 
 /* The book is one size, and a section runs on over as many pages as it needs. Without scripting nothing
    can turn them, so the book is as long as what is written in it. */
-@media screen and (scripting: enabled) {
+@media (scripting: enabled) {
   .book {
     height: max(480px, 100svh - 72px);
   }
@@ -158,7 +158,14 @@ h1 {
   .window {
     position: absolute;
     inset: 0;
-    overflow: hidden;
+    overflow: hidden; /* not clip, which the browser could not scroll to a found word */
+  }
+  .reach {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1px;
+    visibility: hidden;
   }
   .flow {
     display: block;
@@ -351,7 +358,7 @@ h1 {
   .page + .page {
     margin-top: 48px;
   }
-  @media screen and (scripting: enabled) {
+  @media (scripting: enabled) {
     .book {
       height: max(360px, 100svh - 76px - env(safe-area-inset-bottom));
     }
@@ -408,27 +415,59 @@ h1 {
   }
 }
 
-/* On paper, everything written and nothing around it. */
+/* On paper the whole section prints, as long as it is. */
 @media print {
-  body {
-    background: none;
+  /* Or a wipe caught half way prints half a name. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+  .leaf {
+    margin-top: 32px;
   }
   .tabs,
   .folio,
   .consent,
-  .cover,
+  .lid,
+  .board,
+  .hint,
+  .paper,
+  .reach,
+  .book::before,
+  .book::after,
+  .spread::before,
   .spread::after {
     display: none !important;
+  }
+  .book,
+  .spread,
+  .window,
+  .flow {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    column-count: auto !important;
+    box-shadow: none !important;
+  }
+  /* A Lid still shut would print the pages as it holds them. */
+  .spread {
+    rotate: none !important;
+    scale: none !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  body,
+  .book,
+  .spread {
+    background: none !important;
   }
   .book {
     width: auto;
     margin: 0;
     padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .spread {
-    box-shadow: none;
   }
   .flow {
     translate: none !important;
