@@ -1,0 +1,63 @@
+---
+import { render } from 'astro:content';
+import Photo from '../../components/Photo.astro';
+import Rating from '../../components/Rating.astro';
+import { day } from '../../date';
+import Notebook from '../../layouts/Notebook.astro';
+import { entries, kinds, placeOf } from '../../blog';
+
+export const getStaticPaths = () =>
+  entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const iso = data.date.toISOString().slice(0, 10);
+const facts = [
+  kinds[data.kind],
+  'year' in data && `${data.year}`,
+  data.kind === 'place' && `${data.area}, ${data.city}`,
+  data.kind === 'place' && data.price,
+  data.kind === 'recipe' && `Serves ${data.servings}`,
+  data.kind === 'recipe' && `Prep ${data.prep} min`,
+  data.kind === 'recipe' && `Cook ${data.cook} min`,
+].filter(Boolean);
+---
+
+<Notebook
+  title={data.title}
+  description={data.summary}
+  verso="ruled"
+  place={placeOf(`/blog/${entry.id}/`)}
+>
+  <article slot="verso" class="blog">
+    <h1>{data.title}</h1>
+    <p class="facts">
+      <time datetime={iso}>{day(iso)}</time> · {facts.join(' · ')}
+    </p>
+    {'rating' in data && <Rating value={data.rating} />}
+    {data.kind === 'place' && data.ordered && <p class="facts">What I ordered: {data.ordered}</p>}
+    {data.kind === 'recipe' && (
+      <>
+        <Photo src={data.photo} alt={data.alt} eager />
+        <h2>Ingredients</h2>
+        <ul class="ingredients">
+          {data.ingredients.map((x) => (
+            <li>{x}</li>
+          ))}
+        </ul>
+      </>
+    )}
+    {data.kind !== 'recipe' && <Content />}
+  </article>
+  {data.kind === 'recipe' && (
+    <div class="blog">
+      <h2>Steps</h2>
+      <ol class="steps">
+        {data.steps.map((x) => (
+          <li>{x}</li>
+        ))}
+      </ol>
+      <Content />
+    </div>
+  )}
+</Notebook>

@@ -1,0 +1,23 @@
+---
+import { day } from '../../date';
+import Notebook from '../../layouts/Notebook.astro';
+import { entries, kinds, placeOf } from '../../blog';
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<Notebook title="Notes" description="Prototype." verso="ruled" place={placeOf('/blog/')}>
+  <div slot="verso" class="blog">
+    <h1>Notes</h1>
+    <ol class="contents">
+      {entries.map(({ id, data }) => (
+        <li>
+          <a href={`/blog/${id}/`}>{data.title}</a>
+          <p>
+            {kinds[data.kind]} · {day(iso(data.date))}
+            {'rating' in data && ` · ${data.rating}/5`}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Notebook>

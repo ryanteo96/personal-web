@@ -157,7 +157,7 @@ h1 {
   .window {
     position: absolute;
     inset: 0;
-    overflow: clip;
+    overflow: hidden; /* not clip: the browser scrolls this to a heading or a found word, and turn.ts turns there */
   }
   .flow {
     display: block;
@@ -402,5 +402,40 @@ h1 {
   }
   .tabs a[aria-current='page'] {
     box-shadow: inset 0 -3px var(--red);
+  }
+}
+
+/* On paper the whole section prints, as long as it is. */
+@media print {
+  .tabs,
+  .folio,
+  .consent,
+  .lid {
+    display: none !important;
+  }
+  .book,
+  .spread,
+  .window,
+  .flow {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+    translate: none !important;
+    column-count: auto !important;
+    box-shadow: none !important;
+  }
+  .paper {
+    display: none !important;
+  }
+  body,
+  .book,
+  .spread {
+    background: none !important;
+  }
+  .book {
+    width: auto;
+    margin: 0;
+    padding: 0;
   }
 }

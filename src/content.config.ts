@@ -1,5 +1,5 @@
 import { defineCollection } from 'astro:content';
-import { file } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { lifeCollections } from './life-content';
 
@@ -31,4 +31,48 @@ const education = defineCollection({
   }),
 });
 
-export const collections = { roles, education, ...lifeCollections };
+const base = {
+  title: z.string(),
+  date: z.coerce.date(),
+  summary: z.string(),
+  tags: z.array(z.string()).default([]),
+};
+const rating = z.number().min(0.5).max(5).multipleOf(0.5);
+const blog = defineCollection({
+  loader: glob({ pattern: '*.md', base: 'src/content/blog' }),
+  schema: ({ image }) =>
+    z.discriminatedUnion('kind', [
+      z.strictObject({ ...base, kind: z.literal('post') }),
+      z.strictObject({ ...base, kind: z.literal('movie'), year: z.number(), rating }),
+      z.strictObject({
+        ...base,
+        kind: z.literal('tv'),
+        year: z.number(),
+        season: z.number().optional(),
+        rating,
+      }),
+      z.strictObject({
+        ...base,
+        kind: z.literal('place'),
+        area: z.string(),
+        city: z.string(),
+        map: z.url(),
+        price: z.string().optional(),
+        ordered: z.string().optional(),
+        rating,
+      }),
+      z.strictObject({
+        ...base,
+        kind: z.literal('recipe'),
+        photo: image(),
+        alt: z.string(),
+        servings: z.number(),
+        prep: z.number(),
+        cook: z.number(),
+        ingredients: z.array(z.string()),
+        steps: z.array(z.string()),
+      }),
+    ]),
+});
+
+export const collections = { blog, roles, education, ...lifeCollections };

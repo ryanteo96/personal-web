@@ -1,7 +1,6 @@
 // The one owner of a Turn, however it was started. A Curl nobody drags runs inside the router's loader, while
 // the old page is still live and the new one is parsed, so the swap only replaces its last frame.
 import { navigate } from 'astro:transitions/client';
-import { pages } from '../site';
 import { buildCurl, curl, settle, type Point, type Sheets } from './curl';
 import { markPlayed, slash } from './motion';
 import { show, view, viewOf, views } from './paginate';
@@ -38,12 +37,19 @@ function end(turn: Turn) {
 // The tabs persist across pages, so the current one is marked here.
 function markTab(path: string) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.tabs a')) {
-    if (link.pathname === slash(path)) link.setAttribute('aria-current', 'page');
+    if (link.pathname === '/' ? path === '/' : slash(path).startsWith(link.pathname))
+      link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }
 
-const order = (path: string) => pages.findIndex(({ href }) => href === slash(path));
+// Every page says where it is in the book and what lies on either side of it.
+const orderIn = (doc: Document) =>
+  Number(doc.querySelector<HTMLElement>('.spread')?.dataset.order ?? -1);
+const beside = (step: number) => {
+  const href = liveSpread().dataset[step > 0 ? 'next' : 'prev'];
+  return href ? { href } : undefined;
+};
 
 // The view each history entry was left at. The router only knows the window.
 const left = new Map<number, number>();
@@ -63,8 +69,7 @@ const liveSpread = () => document.querySelector<HTMLElement>('.hold > .book > .s
 function target(spread: HTMLElement, step: number) {
   const to = view(spread) + step;
   if (to >= 0 && to < views(spread)) return { to };
-  const at = order(location.pathname);
-  const page = at < 0 ? undefined : pages[at + step];
+  const page = beside(step);
   return page && { href: page.href, to: step > 0 ? 0 : -1 };
 }
 
@@ -105,6 +110,20 @@ document.addEventListener('focusin', (event) => {
   const spread = element.closest<HTMLElement>('.hold > .book > .spread');
   if (spread && !current) open(spread, viewOf(spread, element));
 });
+// A link to a heading, or find in page: the browser scrolls the window there, and the book turns instead.
+document.addEventListener(
+  'scroll',
+  (event) => {
+    const box = event.target as HTMLElement;
+    if (!box.classList?.contains('window') || !box.scrollLeft) return;
+    const spread = box.closest<HTMLElement>('.hold > .book > .spread');
+    const to =
+      spread && view(spread) + Math.floor((box.scrollLeft + box.clientWidth - 1) / box.clientWidth);
+    box.scrollLeft = 0;
+    if (spread && !current) open(spread, to!);
+  },
+  { capture: true },
+);
 // Pictures, fonts, a new window size and a form's own messages all move what is on which page.
 let reflow = 0;
 const refit = () => {
@@ -160,8 +179,7 @@ document.addEventListener('pointerdown', (down) => {
   const spread = touch
     ? from.closest('.hold')?.querySelector<HTMLElement>('.spread')
     : from.closest<HTMLElement>('.spread');
-  const at = order(location.pathname);
-  if (!spread || at < 0) return;
+  if (!spread || orderIn(document) < 0) return;
 
   const box = spread.getBoundingClientRect();
   const phone = matchMedia('(max-width: 760px)').matches;
@@ -182,8 +200,7 @@ document.addEventListener('pointerdown', (down) => {
   )
     return;
   if (down.pointerType === 'mouse') down.preventDefault(); // or the drag selects text
-  if (touch)
-    for (const page of [pages[at - 1], pages[at + 1]]) if (page) read(page.href).catch(() => {});
+  if (touch) for (const page of [beside(-1), beside(1)]) if (page) read(page.href).catch(() => {});
 
   // A swipe's direction picks the page; a mouse can only pull the edge it holds.
   let step = edge;
@@ -330,7 +347,7 @@ document.addEventListener(
       from.closest('.hold') &&
       !from.closest('a, button, input, select, textarea') &&
       (visualViewport?.scale ?? 1) <= 1.01 &&
-      order(location.pathname) >= 0 &&
+      orderIn(document) >= 0 &&
       target(liveSpread(), step)
     )
       start.preventDefault();
@@ -367,8 +384,8 @@ document.addEventListener('astro:before-preparation', (event) => {
     if (navigationType === 'traverse' && swipedBack) return;
 
     // Book order decides the way the page turns, so going back is the same turn in reverse.
-    const a = order(from.pathname);
-    const b = order(to.pathname);
+    const a = orderIn(document);
+    const b = orderIn(event.newDocument);
     // Only the tabbed pages share the two-page geometry the curl assumes; the 404 cover is full width.
     if (a < 0 || b < 0) return;
     const forward = b > a;

@@ -4,6 +4,7 @@ export const pages = [
   { href: '/experience/', label: 'Experience', tab: '#A8B79B' },
   { href: '/life/', label: 'Life', tab: '#A5B6C8' },
   { href: '/contact/', label: 'Contact', tab: '#D3A287' },
+  { href: '/blog/', label: 'Notes', tab: '#C9B7C7' },
 ];
 
 /** Ryan's LinkedIn profile address. While it is empty, no LinkedIn link shows. */

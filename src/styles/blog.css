@@ -1,0 +1,97 @@
+.blog {
+  font-size: 17px;
+  line-height: 32px;
+}
+.blog h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  margin-top: 24px;
+}
+.blog h2 {
+  margin: 32px 0 0;
+  font-size: 22px;
+  line-height: 32px;
+}
+.blog :is(p, ul, ol) {
+  margin: 0 0 32px;
+}
+.blog .facts {
+  margin: 8px 0;
+  font: 13px/24px var(--mono);
+}
+.blog pre {
+  margin: 0 0 32px;
+  padding: 12px;
+  font: 13px/20px var(--mono);
+  overflow-x: auto;
+}
+.blog blockquote {
+  margin: 0 0 32px;
+  font: 24px/32px var(--hand);
+  color: var(--pencil);
+}
+.blog .rating {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font: 13px var(--mono);
+}
+.blog .outline {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.blog .fill {
+  fill: var(--pencil);
+  fill-opacity: 0.55;
+}
+.blog .contents {
+  padding: 0;
+  list-style: none;
+}
+.blog .contents a {
+  font-weight: 600;
+  color: var(--ink);
+}
+.blog .contents p {
+  margin: 0;
+  font: 13px/32px var(--mono);
+}
+.blog .contents li {
+  margin-bottom: 0;
+}
+.blog .ingredients,
+.blog .steps {
+  margin: 0 0 16px;
+  padding-left: 24px;
+}
+.blog .steps li {
+  margin-bottom: 8px;
+  line-height: 26px;
+}
+.blog .ingredients li {
+  line-height: 26px;
+}
+.blog .photo {
+  position: relative;
+  width: min(100%, 260px);
+  margin: 24px auto 0;
+  padding: 8px;
+  background: #fffdf7;
+  box-shadow: 2px 3px 8px rgb(40 25 5 / 0.35);
+  rotate: -1.5deg;
+}
+.blog .photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 761px) {
+  .blog .ingredients {
+    columns: 2;
+  }
+}
+.blog .photo {
+  width: min(100%, 220px);
+}

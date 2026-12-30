@@ -1,0 +1,33 @@
+---
+// Stars out of five in half steps, drawn in pencil.
+const { value } = Astro.props as { value: number };
+const star =
+  'M12 2.5 L14.6 9 L21.5 9.4 L16.2 13.9 L18 20.8 L12 17 L6.1 20.9 L7.7 14 L2.4 9.5 L9.3 9 Z';
+---
+
+<span class="rating" role="img" aria-label={`Rated ${value} out of 5`}>
+  <svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true">
+    <defs>
+      <clipPath id="filled">
+        <rect width={value * 24} height="24"></rect>
+      </clipPath>
+    </defs>
+    {[0, 1, 2, 3, 4].map((i) => (
+      <path
+        class="outline"
+        d={star}
+        transform={`translate(${i * 24} 0) rotate(${(i % 3) * 3 - 3} 12 12)`}
+      />
+    ))}
+    <g clip-path="url(#filled)">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <path
+          class="fill"
+          d={star}
+          transform={`translate(${i * 24} 0) rotate(${(i % 3) * 3 - 3} 12 12)`}
+        />
+      ))}
+    </g>
+  </svg>
+  <span aria-hidden="true">{value}/5</span>
+</span>
