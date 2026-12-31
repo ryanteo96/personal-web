@@ -8,11 +8,38 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR stops the run for the old one. Every push to main runs to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Build, types, Playwright and axe
+  suite:
+    name: Test suite
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npx playwright install chromium --only-shell
+      - run: npm test
+
+  # A flaky test usually passes once. Changed test files have to pass ten times over.
+  repeat:
+    name: Changed tests, ten times (${{ matrix.shard }}/4)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,14 +49,19 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
-      # A flaky test usually passes once. Changed test files have to pass ten times over.
-      - if: github.event_name == 'pull_request'
-        run: npx playwright test --only-changed=origin/$GITHUB_BASE_REF --repeat-each=10 --pass-with-no-tests
+      - run: npx playwright install chromium --only-shell
+      - run: npx playwright test --only-changed=origin/$GITHUB_BASE_REF --repeat-each=10 --pass-with-no-tests --shard=${{ matrix.shard }}/4
+
+  # main requires a check with this name before a merge.
+  test:
+    name: Build, types, Playwright and axe
+    needs: [suite, repeat]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
 
   lighthouse:
     name: Lighthouse budget
