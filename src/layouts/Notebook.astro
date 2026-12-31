@@ -62,35 +62,50 @@ const fullTitle = `${title} — Ryan Teo`;
   <body>
     {analytics && <Consent />}
     {/* The curl (issue 22) lifts pages past the book's edges, so nothing around the spread may clip. */}
-    {/* scripts/scroll.ts pins the inner div, with the outer as its spacer. */}
-    <div>
-      <div class="hold">
-        {/* Home arrives shut, and scripts/lid.ts opens it. */}
-        <div class:list={['book', path === '/' && 'shut']}>
-          <nav class="tabs" aria-label="Pages" transition:persist>
-            {pages.map(({ href, label, tab }, i) => (
-              <a
-                href={href}
-                data-astro-prefetch="load"
-                style={{ '--tab': tab }}
-                aria-current={href === path ? 'page' : undefined}
-              >
-                <span aria-hidden="true">0{i + 1}</span> {label}
-              </a>
-            ))}
-          </nav>
-          <main class:list={['spread', verso === leaf && verso]}>
-            <div class:list={['page', 'verso', verso]}>
-              <slot name="verso" />
+    <div class="hold">
+      {/* Home arrives shut, and scripts/lid.ts opens it. */}
+      <div class:list={['book', path === '/' && 'shut']}>
+        <nav class="tabs" aria-label="Pages" transition:persist>
+          {pages.map(({ href, label, tab }, i) => (
+            <a
+              href={href}
+              data-astro-prefetch="load"
+              style={{ '--tab': tab }}
+              aria-current={href === path ? 'page' : undefined}
+            >
+              <span aria-hidden="true">0{i + 1}</span> {label}
+            </a>
+          ))}
+        </nav>
+        {/* scripts/paginate.ts turns the flow to the view on show. The paper under it stays put. */}
+        <main class:list={['spread', verso]}>
+          <div class:list={['paper', 'left', verso]}></div>
+          <div class:list={['paper', 'right', leaf]}></div>
+          <div class="window">
+            <div class="flow">
+              <div class="page verso">
+                <slot name="verso" />
+              </div>
+              <div class="page leaf">
+                <slot />
+              </div>
+              <i class="end"></i>
             </div>
-            <div class:list={['page', 'leaf', leaf]}>
-              <slot />
-            </div>
-          </main>
-          {/* Filled by scripts/cover.ts while a slow page loads. */}
-          <div class="cover" role="status" data-year={new Date().getFullYear()}></div>
-          {path === '/' && <Lid />}
+            <i class="reach"></i>
+          </div>
+        </main>
+        <div class="folio" role="group" aria-label="Pages in this section" hidden>
+          <button type="button" data-turn="-1" aria-label="Previous page">
+            ‹
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" data-turn="1" aria-label="Next page">
+            ›
+          </button>
         </div>
+        {/* Filled by scripts/cover.ts while a slow page loads. */}
+        <div class="cover" role="status" data-year={new Date().getFullYear()}></div>
+        {path === '/' && <Lid />}
       </div>
     </div>
     <script>
@@ -98,7 +113,6 @@ const fullTitle = `${title} — Ryan Teo`;
       import '../scripts/lid';
       import '../scripts/turn';
       import '../scripts/motion';
-      import '../scripts/scroll';
       import '../scripts/contact';
       import '../scripts/consent';
     </script>

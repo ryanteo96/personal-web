@@ -1,25 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const aside = (page: Page) => page.locator('.spread > .page > .aside');
-const stamp = (page: Page) => page.locator('.spread > .page > .stamp');
+const aside = (page: Page) => page.locator('.hold > .book > .spread .page > .aside');
+const stamp = (page: Page) => page.locator('.hold > .book > .spread .page > .stamp');
 const opacity = (page: Page) => stamp(page).evaluate((el) => getComputedStyle(el).opacity);
 const animation = (page: Page) => aside(page).evaluate((el) => getComputedStyle(el).animationName);
 
 // No page has either yet, so they are written into the Life page as the components would.
+// Tall enough that every section is one page, so a turn is always to the section beside it.
+test.beforeEach(({ page }) =>
+  page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 }),
+);
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/life/', async (route) => {
     const response = await route.fetch();
     const extra =
       '<p class="aside">and keep notes on everything else</p><p class="stamp">Open for<br>freelance</p>';
-    const body = (await response.text()).replace(
-      '</main>',
-      `<template id="extra">${extra}</template></main>`,
-    );
-    // Into the leaf, which is the last child of the spread.
-    await route.fulfill({
-      response,
-      body: body.replace(/<\/div>\s*<template id="extra">(.*?)<\/template>/, '$1</div>'),
-    });
+    // Into the leaf, which ends where the flow's end marker begins.
+    const body = (await response.text()).replace(/<\/div>(\s*<i class="end")/, `${extra}</div>$1`);
+    await route.fulfill({ response, body });
   });
 });
 
@@ -33,12 +32,12 @@ test('after a turn the sheet lands, then the handwriting plays, then the Stamp',
     const watch = () => {
       for (const el of document.querySelectorAll('.curl-fresh .aside, .curl-fresh .stamp'))
         if (getComputedStyle(el).visibility !== 'hidden') seen.sheetShowed = true;
-      const el = document.querySelector<HTMLElement>('.spread > .page > .stamp');
+      const el = document.querySelector<HTMLElement>('.hold > .book > .spread .page > .stamp');
       if (el) {
         seen.landed ||= performance.now();
         if (Number(getComputedStyle(el).opacity) > 0) seen.pressed ||= performance.now();
         seen.blurred ||= el.style.filter.includes('blur');
-        const dipped = el.closest(innerWidth <= 760 ? '.spread' : '.page')!;
+        const dipped = el.closest('.window')!;
         seen.dip = Math.max(seen.dip, new DOMMatrix(getComputedStyle(dipped).transform).m42);
       }
       requestAnimationFrame(watch);
@@ -60,7 +59,7 @@ test('after a turn the sheet lands, then the handwriting plays, then the Stamp',
   // The dip leaves no transform behind.
   expect(
     await page
-      .locator('.spread, .spread > .page')
+      .locator('.spread, .window, .spread .page')
       .evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transform).join('')),
   ).toBe('');
 });
@@ -86,7 +85,7 @@ for (const [name, use] of [
       await page.waitForTimeout(1200);
       expect(
         await page
-          .locator('.spread, .page')
+          .locator('.spread, .window, .page')
           .evaluateAll((els) => els.filter((el) => el.style.transform).length),
       ).toBe(0);
     });
@@ -98,7 +97,7 @@ test('a page seen before is drawn finished, until a reload', async ({ page }) =>
     await page.getByRole('link', { name: label }).click();
     await expect(page).toHaveURL(path);
     await expect(page.locator('html')).not.toHaveClass(/turning/);
-    await expect(page.locator('.hold > .book > .spread > .page h1')).toContainText(label);
+    await expect(page.locator('.hold > .book > .spread .page h1')).toContainText(label);
   };
   await page.goto('/life/');
   await settled('Experience', /experience/);

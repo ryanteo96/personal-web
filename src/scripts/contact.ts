@@ -80,7 +80,8 @@ document.addEventListener('astro:page-load', () => {
       say(form, "The check that you're human didn't load. Reload the page to try again.", true);
     }
   });
-  observer.observe(form);
+  // The box, not the form: a form that runs over two pages counts as where its first part is.
+  observer.observe(form.querySelector('.turnstile')!);
   leave = () => {
     left = true;
     observer.disconnect();

@@ -18,6 +18,11 @@ async function arrived(page: Page, path: string) {
   await expect(tab(page, 'Home')).toBeVisible();
 }
 
+// Tall enough that every section is one page, so a turn is always to the section beside it.
+test.beforeEach(({ page }) =>
+  page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 }),
+);
+
 test('a tab curls to the next page, keeps focus and ignores clicks mid-turn', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -58,18 +63,13 @@ test('a turn never widens the page, so phones do not zoom out mid-turn', async (
   expect(await page.evaluate(() => (window as any).widest)).toBe(width);
 });
 
-test('back curls the page back and restores the scroll position', async ({ page }) => {
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 150 });
+test('back curls the page back', async ({ page }) => {
   await open(page);
-  await page.evaluate(() => scrollTo(0, 100));
-  // A dispatched click, because a real one would scroll the tab into view first.
-  await tab(page, 'Contact').dispatchEvent('click');
+  await tab(page, 'Contact').click();
   await arrived(page, '/contact/');
-  expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect(curl(page)).toHaveCount(1);
   await arrived(page, '/');
-  expect(await page.evaluate(() => scrollY)).toBe(100);
   expect(await sameDocument(page)).toBe(true);
 });
 
@@ -81,7 +81,7 @@ test('back during a turn abandons it', async ({ page }) => {
   await expect(curl(page)).toHaveCount(1);
   await page.goBack();
   // The URL is already `/` before Home is in, so wait for its own h1, not a copy on the turning sheet.
-  await expect(page.locator('.hold > .book > .spread > .page h1')).toHaveText('Ryan Teo');
+  await expect(page.locator('.hold > .book > .spread .page h1')).toHaveText('Ryan Teo');
   await arrived(page, '/');
   await tab(page, 'Contact').click();
   await arrived(page, '/contact/');
@@ -190,7 +190,7 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
       const observer = new MutationObserver(() => {
         if (!document.querySelector('.curl')) return;
         observer.disconnect();
-        const leaf = document.querySelector('.hold > .book > .spread > .leaf')!;
+        const leaf = document.querySelector('.hold > .book > .spread .leaf')!;
         leaf.insertAdjacentHTML('beforeend', '<a href="/contact/">Write to me</a>');
         (leaf.lastElementChild as HTMLAnchorElement).click();
         seen.clicked = true;
@@ -202,7 +202,7 @@ test('a late swap from an abandoned turn does not end the turn that replaced it'
   await tab(page, 'Life').click();
   await page.waitForFunction(() => (window as any).seen.clicked);
   await expect(curl(page)).toHaveCount(0);
-  await expect(page.locator('.hold > .book > .spread > .page h1')).toHaveText('Ryan Teo');
+  await expect(page.locator('.hold > .book > .spread .page h1')).toHaveText('Ryan Teo');
   expect(await page.evaluate(() => (window as any).seen.to)).toEqual(['/life/', '/']);
 });
 

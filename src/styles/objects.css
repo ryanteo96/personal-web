@@ -59,6 +59,7 @@
 
 @media (max-width: 760px) {
   /* Inside the narrower page margin, clear of the text. */
+  /* Inside the narrower page margin, clear of the text. */
   .spread:not(.curl-back)::after,
   .curl-band {
     right: 6px;

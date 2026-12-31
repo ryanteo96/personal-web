@@ -32,6 +32,8 @@ for (const [path, name] of [
       requests.push(route.request().resourceType());
       return route.fulfill({ contentType: 'text/html', body: 'cv' });
     });
+    // Tall enough for one page: axe reads writing on a page not yet turned to as lying on the desk.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 });
     await page.goto(filled + path);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     if (path === '/') await openLid(page);

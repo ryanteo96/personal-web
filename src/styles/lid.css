@@ -50,7 +50,7 @@
 }
 
 /* scripts/lid.ts matches this query too. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .shut {
     --half: min(580px, 50vw - 60px); /* the Lid's width */
     --pad: 12px;
@@ -169,6 +169,8 @@
   }
   .back > .page {
     height: 100%;
+    padding: 48px;
+    overflow: hidden;
   }
   .hint {
     top: calc(var(--y) / 2 + 388px);
